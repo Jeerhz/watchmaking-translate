@@ -1,7 +1,6 @@
-import Desk from "@/components/Desk";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Translator — GMT Translation Desk" };
-
+// The Translator now lives under each domain; old links open the watchmaking one.
 export default function TranslatorPage() {
-  return <Desk />;
+  redirect("/watch/translator");
 }

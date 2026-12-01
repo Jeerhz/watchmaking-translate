@@ -21,3 +21,9 @@ web/bundle.json
 # secrets
 .env
 .env*
+
+# editorial guide: screenshots contain GMT Magazine text (client content)
+data/guide/
+
+# nautism: Skippers texts and derived data (client content), never commit
+data/nautic/

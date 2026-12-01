@@ -1,15 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { LANG_NAME, TARGETS, type Analysis, type Example, type Lang, type Src, type TermHit } from "@/lib/types";
+import { currentDomain } from "@/lib/client";
+import { DOMAIN_INFO, LANG_NAME, TARGETS, TERM_SOURCE, type Analysis, type Example, type Lang, type Src, type TermHit } from "@/lib/types";
 
-const SOURCE_LABEL: Record<string, string> = {
-  gmt: "GMT usage",
-  berner: "FH Berner",
-  patek: "Patek",
-  fhh: "FHH",
-  wikidata: "Wikidata",
-};
+const SOURCE_LABEL: Record<string, string> = { ...TERM_SOURCE, patek: "Patek" };
 
 function termTitle(h: TermHit, src: Src): string {
   const fmt = (lang: Lang) => (h[lang][0] ? `${lang.toUpperCase()}: ${h[lang][0][0]} (${SOURCE_LABEL[h[lang][0][1]] ?? h[lang][0][1]})` : "");
@@ -63,7 +58,7 @@ export function ExampleItem({ e, lang }: { e: Example; lang: Lang }) {
   return (
     <div className="ex">
       <div className="meta">
-        <span className={"tag " + e.pool}>{e.pool === "style" ? "GMT house style" : "industry"}</span>
+        <span className={"tag " + e.pool}>{e.pool === "style" ? `${DOMAIN_INFO[currentDomain()].published} house style` : currentDomain() === "watch" ? "industry" : "reference"}</span>
         {e.url ? (
           <a href={e.url} target="_blank" rel="noreferrer">
             {e.label}

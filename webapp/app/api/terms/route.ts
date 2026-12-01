@@ -6,7 +6,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { findTerms } from "@/lib/server/engine";
 import { PRUNE_SCHEMA, PRUNE_SYSTEM, pruneUser } from "@/lib/server/prompts";
-import { isSrc, type Src, type Usage } from "@/lib/types";
+import { domainOf, isSrc, type Src, type Usage } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -23,13 +23,14 @@ export interface PruneResult {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  const body = (await req.json()) as { text?: string; src?: string };
+  const body = (await req.json()) as { text?: string; src?: string; domain?: string };
   const lang: Src = isSrc(body.src) ? body.src : "fr";
+  const domain = domainOf(body.domain);
   const { text } = body;
   if (typeof text !== "string" || !text.trim()) return Response.json({ error: "text required" }, { status: 400 });
   const src = text.slice(0, 40_000);
-  const hits = findTerms(src, null, 150, lang);
-  const system = PRUNE_SYSTEM[lang];
+  const hits = findTerms(src, null, 150, lang, domain);
+  const system = PRUNE_SYSTEM(lang, domain);
   const empty: PruneResult = { drop: [], usage: null, system, user: "" };
   if (!hits.length) return Response.json(empty);
   const user = pruneUser(src, hits, lang);

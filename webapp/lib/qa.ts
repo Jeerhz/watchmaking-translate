@@ -2,8 +2,9 @@
 // explainable, and run on every draft and final text. A flag is a question for the editor
 // pass (step "fix"), which decides whether it is a real error or a false alarm.
 
+import { currentDomain } from "./client";
 import { splitParagraphs, splitSentences } from "./textnorm";
-import { LANG_NAME, type Lang, type Src, type TermHit } from "./types";
+import { DOMAIN_INFO, LANG_NAME, TERM_SOURCE, type Lang, type Src, type TermHit } from "./types";
 
 export type Severity = "error" | "warn" | "ok";
 export type CheckKind = "terminology" | "figures" | "references" | "structure" | "untranslated" | "typography";
@@ -15,13 +16,7 @@ export interface QACheck {
   flag?: string; // wording sent to the editor when the check fails
 }
 
-const SOURCE_LABEL: Record<string, string> = {
-  gmt: "GMT usage",
-  berner: "FH Berner",
-  patek: "Patek Philippe",
-  fhh: "FHH",
-  wikidata: "Wikidata",
-};
+const SOURCE_LABEL = TERM_SOURCE;
 
 function norm(text: string): string {
   return text.toLocaleLowerCase().replace(/ß/g, "ss").replace(/[‐‑–—-]/g, " ").replace(/[’']/g, "'").replace(/\s+/g, " ");
@@ -140,8 +135,21 @@ const TYPO: Record<Lang, [RegExp, string][]> = {
   ],
 };
 
+/** Watchmaking-only rules, left out in other domains. */
+const WATCH_ONLY = /calibre|vibrations per hour/;
+
+/** The house rules of the page's domain: watchmaking's are written for GMT; another domain's
+ *  house name replaces GMT's (the checks run in the browser, where the page sets the domain). */
+function typoRules(lang: Lang): [RegExp, string][] {
+  const domain = currentDomain();
+  if (domain === "watch") return TYPO[lang];
+  const house = DOMAIN_INFO[domain].published;
+  return TYPO[lang].filter(([, l]) => !WATCH_ONLY.test(l)).map(([re, l]) => [re, l.replaceAll("GMT", house)]);
+}
+
 export function runQA(source: string, output: string, lang: Lang, terms: TermHit[], swiss = false, src: Src = "fr"): QACheck[] {
   const checks: QACheck[] = [];
+  const house = DOMAIN_INFO[currentDomain()].published;
   const outWords = toks(output);
 
   // 1. terminology — multi-word terms, and single words with a GMT house-usage rule (other
@@ -214,7 +222,7 @@ export function runQA(source: string, output: string, lang: Lang, terms: TermHit
   }
 
   // 6. house typography
-  for (const [re, label] of TYPO[lang]) {
+  for (const [re, label] of typoRules(lang)) {
     const m = output.match(re);
     if (m) checks.push({ kind: "typography", severity: "warn", message: label, flag: `Typography: ${label} (found “${m[0].trim()}”).` });
   }
@@ -222,7 +230,7 @@ export function runQA(source: string, output: string, lang: Lang, terms: TermHit
     checks.push({ kind: "typography", severity: "warn", message: "ß im Schweizer Text", flag: "Typography: Swiss German spelling was requested but the text contains ß." });
   }
   if (lang === "de" && swiss && /[„“]/.test(output)) {
-    checks.push({ kind: "typography", severity: "warn", message: "„…“ — GMT-Hausstil «…»", flag: "Typography: GMT's Swiss German uses «…» quotes, not „…“." });
+    checks.push({ kind: "typography", severity: "warn", message: `„…“ — ${house}-Hausstil «…»`, flag: `Typography: ${house}'s Swiss German uses «…» quotes, not „…“.` });
   }
   if (lang === "de" && !swiss && /[«»]/.test(output)) {
     checks.push({ kind: "typography", severity: "warn", message: "« » im Text für Deutschland — „…“", flag: "Typography: German for Germany uses „…“ quotes, not « »." });

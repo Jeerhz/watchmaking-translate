@@ -2,8 +2,8 @@
 // component adds (paired on the same passage and rater), what each stage of the pipeline does,
 // and how much editors still change before validating.
 
-import { CANDIDATE_LABEL, COMPONENTS, type Judgment } from "../candidates";
-import { CATEGORIES, type Category, type StoreEvent } from "../types";
+import { COMPONENTS, candidateLabel, type Judgment } from "../candidates";
+import { CATEGORIES, domainOf, type Category, type Domain, type StoreEvent } from "../types";
 import { listEvents, STORE } from "./store";
 
 type J = StoreEvent & Judgment;
@@ -81,9 +81,15 @@ export interface Scoreboard {
   validations: ValidationRow[];
 }
 
-export async function scoreboard(): Promise<Scoreboard> {
-  const [runs, validations, judgments] = await Promise.all([listEvents("run"), listEvents("validation"), listEvents("judgment") as Promise<J[]>]);
-  const label = (id: string) => CANDIDATE_LABEL[id] ?? id;
+export async function scoreboard(domain: Domain = "watch"): Promise<Scoreboard> {
+  // events saved before nautism existed have no domain: they are watchmaking
+  const mine = <E extends StoreEvent>(events: E[]) => events.filter((e) => domainOf(e.domain) === domain);
+  const [runs, validations, judgments] = await Promise.all([
+    listEvents("run").then(mine),
+    listEvents("validation").then(mine),
+    (listEvents("judgment") as Promise<J[]>).then(mine),
+  ]);
+  const label = (id: string) => candidateLabel(id, domain);
 
   // ---- systems, as rated blind
   const sys = new Map<string, { id: string; lang: string; scores: number[]; best: number; seen: number; minor: number; major: number; words: number }>();

@@ -1,12 +1,13 @@
 // Server-side evidence engine: termbase lookup + BM25 translation memory, built once per
-// instance from data/bundle.json.gz (written by `uv run trad-gmt export-web --app`).
+// instance and domain from data/bundle.json.gz (watchmaking, `uv run trad-gmt export-web --app`)
+// or data/bundle-nautic.json.gz (nautism, `uv run trad-gmt nautic export`).
 // Mirrors trad_gmt/mt/glossary.py and trad_gmt/mt/memory.py.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { contentTokens, sentenceSpans, splitParagraphs, splitSentences, tokenSpans } from "../textnorm";
-import { TARGETS, type Analysis, type Example, type GlossaryEntry, type Lang, type Src, type TargetRow, type TermHit } from "../types";
+import { TARGETS, type Analysis, type Domain, type Example, type GlossaryEntry, type Lang, type Src, type TargetRow, type TermHit } from "../types";
 
 type MemoryRow = [string, string, string, string, string]; // source sentence, target, source id, label, url
 
@@ -22,11 +23,17 @@ interface Bundle {
   /** French → English / German sentence pairs, by pool */
   memory: Record<"en" | "de", Record<string, MemoryRow[]>>;
   /** English → German pairs (English → French reads memory.en the other way round) */
-  memory_en?: { de?: Record<string, MemoryRow[]> };
+  memory_en?: { de?: Record<string, MemoryRow[]>; fr?: Record<string, MemoryRow[]> };
+  /** examples per sentence and pool for an English source (default: 2 house, 1 reference) */
+  per_sentence_en?: Partial<Record<Lang, Record<string, number>>>;
   stopwords_en?: string[];
   /** the termbase keyed on English, each pair checked against published sentence pairs */
   glossary_en?: { en: string; key: string[]; fr: TargetRow[]; de: TargetRow[] }[];
   samples?: { id: string; title: string; fr: string; en: string; de: string }[];
+  /** style guides for an English source (watchmaking: style-en-source.ts) */
+  style_from_en?: { fr: string; de: string };
+  /** glossary source labels shown to the model, by source id */
+  source_labels?: Record<string, string>;
 }
 
 class BM25 {
@@ -97,12 +104,14 @@ interface Side {
 }
 
 export interface Engine {
+  domain: Domain;
   bundle: Bundle;
   sides: Partial<Record<Src, Side>>;
   stats: { terms: number; sentences: Record<string, number> };
 }
 
-let engine: Engine | null = null;
+const engines: Partial<Record<Domain, Engine>> = {};
+const BUNDLE_FILE: Record<Domain, string> = { watch: "bundle.json.gz", nautic: "bundle-nautic.json.gz" };
 
 function keyed(entries: Entry[]): Pick<Side, "glossary" | "lengths"> {
   const glossary = new Map<string, Entry>();
@@ -140,42 +149,48 @@ function frenchSide(bundle: Bundle): Side {
 function englishSide(bundle: Bundle): Side {
   const stop = new Set(bundle.stopwords_en ?? []);
   const entries = (bundle.glossary_en ?? []).map((e) => ({ term: e.en, key: e.key, en: [] as TargetRow[], de: e.de, fr: e.fr }));
-  const toFrench = Object.fromEntries(
-    Object.entries(bundle.memory.en).map(([pool, rows]) => [pool, rows.map((r) => [r[1], r[0], r[2], r[3], r[4]] as MemoryRow)]),
-  );
+  const toFrench =
+    bundle.memory_en?.fr ??
+    Object.fromEntries(
+      Object.entries(bundle.memory.en).map(([pool, rows]) => [pool, rows.map((r) => [r[1], r[0], r[2], r[3], r[4]] as MemoryRow)]),
+    );
   const toGerman = bundle.memory_en?.de ?? {};
   const per: Record<string, number> = { style: 2, domain: 1 };
+  const perOf = (pools: Record<string, MemoryRow[]>) => Object.fromEntries(Object.keys(pools).map((p) => [p, per[p] ?? 1]));
   return {
     src: "en",
     stop,
     ...keyed(entries),
     memory: { fr: indexes(toFrench, stop, "en"), de: indexes(toGerman, stop, "en") },
-    perSentence: { fr: per, de: Object.fromEntries(Object.keys(toGerman).map((p) => [p, per[p] ?? 1])) },
+    perSentence: {
+      fr: bundle.per_sentence_en?.fr ?? perOf(toFrench),
+      de: bundle.per_sentence_en?.de ?? perOf(toGerman),
+    },
   };
 }
 
-export function getEngine(): Engine {
-  if (engine) return engine;
-  const file = path.join(process.cwd(), "data", "bundle.json.gz");
+export function getEngine(domain: Domain = "watch"): Engine {
+  const ready = engines[domain];
+  if (ready) return ready;
+  const file = path.join(process.cwd(), "data", BUNDLE_FILE[domain]);
   const bundle = JSON.parse(gunzipSync(readFileSync(file)).toString("utf-8")) as Bundle;
   const fr = frenchSide(bundle);
   const sentences: Record<string, number> = {};
   for (const lang of ["en", "de"] as const) for (const [pool, rows] of Object.entries(bundle.memory[lang])) sentences[`${lang}/${pool}`] = rows.length;
-  engine = { bundle, sides: { fr }, stats: { terms: fr.glossary.size, sentences } };
-  return engine;
+  return (engines[domain] = { domain, bundle, sides: { fr }, stats: { terms: fr.glossary.size, sentences } });
 }
 
 /** The English side is built on the first English text: it doubles the index, and most
  *  instances only ever see French. */
-function side(src: Src): Side {
-  const e = getEngine();
+function side(src: Src, domain: Domain): Side {
+  const e = getEngine(domain);
   return (e.sides[src] ??= src === "en" ? englishSide(e.bundle) : frenchSide(e.bundle));
 }
 
 /** Greedy longest match of termbase keys; entries with no equivalent in ``lang`` (or, without
  *  ``lang``, in neither target of this source) are skipped. */
-export function findTerms(text: string, lang: Lang | null, limit = 150, src: Src = "fr"): TermHit[] {
-  const { glossary, lengths } = side(src);
+export function findTerms(text: string, lang: Lang | null, limit = 150, src: Src = "fr", domain: Domain = "watch"): TermHit[] {
+  const { glossary, lengths } = side(src, domain);
   const targets = TARGETS[src];
   const spans = tokenSpans(text, src);
   const toks = spans.map((s) => s[0]);
@@ -224,8 +239,8 @@ const COVERED = 0.1; // weight left on an n-gram once a chosen example already s
  *  the one showing most of the sentence's words and word pairs that the examples chosen so far
  *  do not show yet, so three examples teach three things instead of the same thing three times.
  *  (trad_gmt/mt/memory.py still takes the plain BM25 top-k.) */
-export function retrieve(sentences: string[], lang: Lang, budget = 40, src: Src = "fr"): Example[] {
-  const { memory, stop, perSentence } = side(src);
+export function retrieve(sentences: string[], lang: Lang, budget = 40, src: Src = "fr", domain: Domain = "watch"): Example[] {
+  const { memory, stop, perSentence } = side(src, domain);
   const pools = memory[lang];
   if (!pools) return [];
   const seen = new Set<string>();
@@ -275,20 +290,20 @@ export function retrieve(sentences: string[], lang: Lang, budget = 40, src: Src 
   return picked;
 }
 
-export function evidence(source: string, lang: Lang, src: Src = "fr"): { hits: TermHit[]; examples: Example[] } {
+export function evidence(source: string, lang: Lang, src: Src = "fr", domain: Domain = "watch"): { hits: TermHit[]; examples: Example[] } {
   const sentences = splitParagraphs(source).flatMap(splitSentences);
-  return { hits: findTerms(source, lang, 120, src), examples: retrieve(sentences, lang, 40, src) };
+  return { hits: findTerms(source, lang, 120, src, domain), examples: retrieve(sentences, lang, 40, src, domain) };
 }
 
-export function analyze(text: string, src: Src = "fr"): Analysis {
+export function analyze(text: string, src: Src = "fr", domain: Domain = "watch"): Analysis {
   const sentences = sentenceSpans(text);
   const queries = sentences.map((s) => s.text);
   const references: Record<Lang, Example[]> = { en: [], de: [], fr: [] };
-  for (const lang of TARGETS[src]) references[lang] = retrieve(queries, lang, 40, src);
+  for (const lang of TARGETS[src]) references[lang] = retrieve(queries, lang, 40, src, domain);
   return {
     src,
     sentences,
-    terms: findTerms(text, null, 150, src),
+    terms: findTerms(text, null, 150, src, domain),
     references,
     words: text.trim() ? text.trim().split(/\s+/).length : 0,
   };

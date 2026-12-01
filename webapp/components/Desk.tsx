@@ -5,8 +5,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { cost, pruneTerms } from "@/lib/client";
-import { LANG_NAME, SOURCES, TARGETS, langLabel, perLang, type Analysis, type Effort, type Lang, type Src } from "@/lib/types";
+import { cost, pruneTerms, setDomain } from "@/lib/client";
+import { DOMAIN_INFO, LANG_NAME, SOURCES, TARGETS, langLabel, perLang, type Analysis, type Domain, type Effort, type Lang, type Src } from "@/lib/types";
+import { storageKey } from "./Compare";
 import AlignedGrid from "./AlignedGrid";
 import AnalysisPanel, { type Dropped } from "./AnalysisPanel";
 import LangColumn from "./LangColumn";
@@ -33,7 +34,37 @@ Water-resistant to 50 metres, it comes on an alligator strap and will be produce
 
 The tourbillon, invented by Abraham-Louis Breguet in 1801, compensates for the effects of gravity on the regulating organ by rotating the escapement carriage on itself, generally once a minute. Here, the titanium carriage weighs just 0.3 grams. The bridges, bevelled and polished by hand, reveal the going train through an openworked dial.`,
 };
-const SAMPLES: Record<Src, Record<string, string>> = { fr: SAMPLES_FR, en: SAMPLES_EN };
+
+const NAUTIC_FR: Record<string, string> = {
+  "Boat test": `Long de 12,40 m pour 4,10 m de largeur, ce nouveau croiseur rapide affiche un déplacement lège de 7,2 tonnes et un tirant d’eau de 2,30 m avec sa quille en T. Son plan de voilure associe une grand-voile à corne de 62 m² et un génois sur enrouleur de 45 m².
+
+Au près, par 14 nœuds de vent réel, le bateau remonte à 40° du vent apparent et file 7,5 nœuds sans effort à la barre. Dès que l’on abat, le gennaker gréé sur le bout-dehors le propulse au-delà de 11 nœuds au portant. Le cockpit, protégé par une capote, regroupe tous les winchs et bloqueurs à portée du barreur.
+
+En version standard, il est proposé à partir de 395 000 euros hors taxes, avec un moteur diesel de 40 ch en saildrive.`,
+  "Race report": `La flotte s’est élancée samedi matin devant Genève dans une petite brise de nord-est. Les multicoques ont rapidement pris la tête, enchaînant les virements de bord le long de la rive suisse pour échapper au courant.
+
+À la bouée au vent, le leader a contourné la marque avec moins de deux minutes d’avance avant d’envoyer son code zéro pour le bord de retour. La nuit tombée, le vent a molli et plusieurs équipages ont dû empanner sans cesse pour aller chercher la risée.
+
+Chez les monocoques, la victoire en temps compensé est restée indécise jusqu’à la ligne d’arrivée, franchie peu après minuit.`,
+};
+
+const NAUTIC_EN: Record<string, string> = {
+  "Boat test": `At 12.40 m long with a 4.10 m beam, this new fast cruiser has a light displacement of 7.2 tonnes and a 2.30 m draught with her T-keel. Her sail plan combines a 62 m² square-top mainsail with a 45 m² furling genoa.
+
+Upwind, in 14 knots of true wind, the boat points at 40° to the apparent wind and makes 7.5 knots with a light helm. As soon as she bears away, the gennaker set on the bowsprit drives her beyond 11 knots downwind. The cockpit, sheltered by a sprayhood, brings every winch and clutch within the helmsman’s reach.
+
+In standard trim, she is offered from €395,000 excluding VAT, with a 40 hp diesel engine on a saildrive.`,
+  "Race report": `The fleet set off on Saturday morning off Geneva in a light north-easterly breeze. The multihulls quickly took the lead, tacking again and again along the Swiss shore to stay out of the current.
+
+At the windward mark, the leader rounded with less than two minutes in hand before hoisting the code zero for the return leg. After nightfall the wind eased and several crews had to gybe repeatedly in search of a puff.
+
+Among the monohulls, victory on corrected time remained undecided until the finish line, crossed shortly after midnight.`,
+};
+const SAMPLES: Record<Domain, Record<Src, Record<string, string>>> = {
+  watch: { fr: SAMPLES_FR, en: SAMPLES_EN },
+  nautic: { fr: NAUTIC_FR, en: NAUTIC_EN },
+};
+const firstSample = (o: Record<string, string>) => Object.values(o)[0];
 const DRAFT_KEY: Record<Src, string> = { fr: "gmt-desk-draft", en: "gmt-desk-draft-en" };
 const SRC_KEY = "gmt-desk-source";
 
@@ -45,16 +76,21 @@ const PRESETS: Record<Preset, { label: string; effort: Effort; help: string }> =
 };
 const EDITED: SystemId[] = ["claude", "deepl-claude", "fusion", "claude-legacy"];
 
-export default function Desk() {
+export default function Desk({ domain = "watch" }: { domain?: Domain }) {
+  setDomain(domain);
+  const info = DOMAIN_INFO[domain];
+  const samples = SAMPLES[domain];
+  const draftKey = (s: Src) => storageKey(DRAFT_KEY[s], domain);
+  const srcKey = storageKey(SRC_KEY, domain);
   const router = useRouter();
   const [src, setSrc] = useState<Src>("fr");
-  const [text, setText] = useState(SAMPLES.fr["Novelty review"]);
+  const [text, setText] = useState(firstSample(samples.fr));
   const [ready, setReady] = useState(false); // saved text restored: from here on, changes are saved
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [analysing, setAnalysing] = useState(false);
   const [preset, setPreset] = useState<Preset>("publication");
   const [system, setSystem] = useState<SystemId>("deepl-claude"); // DeepL drafts, Claude edits; Claude alone when DeepL is not set up
-  const [swiss, setSwiss] = useState(true); // GMT prints Swiss German
+  const [swiss, setSwiss] = useState(true); // GMT and Skippers print Swiss German
   const [runs, setRuns] = useState<Record<Lang, LangRun>>(perLang(() => emptyRun()));
   const [editing, setEditing] = useState<Record<Lang, boolean>>(perLang(() => false));
   const [have, setHave] = useState<{ deepl: boolean; open: boolean }>({ deepl: false, open: false });
@@ -70,30 +106,34 @@ export default function Desk() {
 
   useEffect(() => {
     try {
-      const from: Src = localStorage.getItem(SRC_KEY) === "en" ? "en" : "fr";
-      const saved = localStorage.getItem(DRAFT_KEY[from]);
+      const from: Src = localStorage.getItem(srcKey) === "en" ? "en" : "fr";
+      const saved = localStorage.getItem(draftKey(from));
       setSrc(from);
-      setText(saved?.trim() ? saved : SAMPLES[from]["Novelty review"]);
+      setText(saved?.trim() ? saved : firstSample(samples[from]));
     } catch {}
     setReady(true);
     const json = (r: Response) => (r.ok ? r.json() : null);
-    fetch("/api/analyze").then(json).then(setStats).catch(() => undefined);
-    Promise.all([fetch("/api/deepl").then(json), fetch("/api/open-mt").then(json)])
+    fetch(`/api/analyze?domain=${domain}`).then(json).then(setStats).catch(() => undefined);
+    Promise.all([fetch("/api/deepl").then(json), domain === "watch" ? fetch("/api/open-mt").then(json) : null])
       .then(([d, o]) => {
         setHave({ deepl: Boolean(d?.configured), open: Boolean(o?.configured) });
         if (!d?.configured) setSystem("claude");
       })
       .catch(() => undefined);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per domain
+  }, [domain]);
 
-  const analyse = useCallback(async (t: string, from: Src): Promise<Analysis | null> => {
-    const res = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, src: from }) });
-    if (res.status === 401) {
-      window.location.assign("/login?next=/translator");
-      return null;
-    }
-    return res.ok ? ((await res.json()) as Analysis) : null;
-  }, []);
+  const analyse = useCallback(
+    async (t: string, from: Src): Promise<Analysis | null> => {
+      const res = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, src: from, domain }) });
+      if (res.status === 401) {
+        window.location.assign("/login?next=" + encodeURIComponent(window.location.pathname));
+        return null;
+      }
+      return res.ok ? ((await res.json()) as Analysis) : null;
+    },
+    [domain],
+  );
 
   useEffect(() => {
     const id = setTimeout(async () => {
@@ -104,11 +144,12 @@ export default function Desk() {
     }, 350);
     if (ready) {
       try {
-        localStorage.setItem(DRAFT_KEY[src], text);
-        localStorage.setItem(SRC_KEY, src);
+        localStorage.setItem(draftKey(src), text);
+        localStorage.setItem(srcKey, src);
       } catch {}
     }
     return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the keys follow the domain
   }, [text, src, ready, analyse]);
 
   /** Switch the source language: each language keeps its own text. */
@@ -116,12 +157,12 @@ export default function Desk() {
     if (next === src) return;
     let saved: string | null = null;
     try {
-      saved = localStorage.getItem(DRAFT_KEY[next]);
+      saved = localStorage.getItem(draftKey(next));
     } catch {}
     setAnalysis(null);
     setSrc(next);
-    setText(saved?.trim() ? saved : SAMPLES[next]["Novelty review"]);
-    if (!worksFrom(system, next)) setSystem(have.deepl ? "deepl-claude" : "claude");
+    setText(saved?.trim() ? saved : firstSample(samples[next]));
+    if (!worksFrom(system, next, domain)) setSystem(have.deepl ? "deepl-claude" : "claude");
   }
 
   function choosePreset(p: Preset) {
@@ -200,28 +241,28 @@ export default function Desk() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], { type: "application/json" }));
     const el = document.createElement("a");
     el.href = url;
-    el.download = `gmt-translation-${Date.now()}.json`;
+    el.download = `${domain === "watch" ? "gmt" : domain}-translation-${Date.now()}.json`;
     el.click();
     URL.revokeObjectURL(url);
   }
 
   function toCompare() {
     try {
-      localStorage.setItem("gmt-compare-text", text);
-      localStorage.setItem("gmt-compare-source", src);
+      localStorage.setItem(storageKey("gmt-compare-text", domain), text);
+      localStorage.setItem(storageKey("gmt-compare-source", domain), src);
     } catch {}
-    router.push("/");
+    router.push(`/${domain}`);
   }
 
   const anyDone = langs.some((l) => runs[l].status === "done");
   const started = langs.some((l) => runs[l].status !== "idle");
   const gone = new Set((ran?.dropped ?? []).map((d) => d.key));
   const keptTerms = (ran?.analysis.terms ?? []).filter((h) => !gone.has(h.key));
-  const usable = SYSTEMS.filter((s) => s.id !== "claude-legacy" && (!s.needs || have[s.needs]) && worksFrom(s.id, src));
+  const usable = SYSTEMS.filter((s) => s.id !== "claude-legacy" && (!s.needs || have[s.needs]) && worksFrom(s.id, src, domain));
   const [first, second] = TARGETS[src];
   // what is happening now, in words
   const progress = pruning
-    ? "Reading the text: checking which of GMT’s terms apply…"
+    ? `Reading the text: checking which of ${info.published}’s terms apply…`
     : langs
         .map((l) => `${langLabel(l, swiss)}: ${runs[l].status === "running" ? runs[l].liveLabel || "starting" : runs[l].status === "done" ? "ready" : runs[l].status === "idle" ? "waiting" : "stopped"}`)
         .join(" · ");
@@ -314,14 +355,15 @@ export default function Desk() {
             </div>
             <p className="muted small" style={{ margin: 0 }}>
               {SYSTEMS.find((s) => s.id === system)?.help}.
-              {src === "en" && " From English, the termbase is read from its English side and DeepL runs without the GMT glossary; this direction has not been measured yet."}
+              {domain === "watch" && src === "en" && " From English, the termbase is read from its English side and DeepL runs without the GMT glossary; this direction has not been measured yet."}
+              {domain === "nautic" && " Nautism: DeepL gets term instructions from the nautical termbase and the surrounding paragraphs; Skippers’ own translations exist for French → German only. Not measured yet."}
             </p>
             <div className="row" style={{ gap: "6px 16px" }}>
               <span className="label" style={{ minWidth: 190 }}>
                 Example texts
               </span>
-              {Object.keys(SAMPLES[src]).map((k) => (
-                <button key={k} className="btn ghost small" type="button" onClick={() => setText(SAMPLES[src][k])} disabled={running}>
+              {Object.keys(samples[src]).map((k) => (
+                <button key={k} className="btn ghost small" type="button" onClick={() => setText(samples[src][k])} disabled={running}>
                   {k}
                 </button>
               ))}

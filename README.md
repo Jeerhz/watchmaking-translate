@@ -4,6 +4,12 @@ Specialised machine translation **French → English / German** for watchmaking
 (haute horlogerie), built for GMT Publishing. The goal is exact technical
 terminology and GMT's editorial style and fluency.
 
+A second subject, **nautism**, serves Skippers, GMT's sailing and yachting magazine, from
+French or English into French, English and German: the same system with nautical data
+(Skippers' own French and German editions, Swiss navigation law, the racing case book,
+builders' texts). See [docs/nautic.md](docs/nautic.md). The desk's first page asks which
+subject to open.
+
 The repository covers:
 
 1. **Data**: collect multiparallel FR/EN/DE watchmaking data and glossaries → a Hugging Face dataset.

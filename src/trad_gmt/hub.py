@@ -115,12 +115,14 @@ WEB_BUNDLE_PATH = "webapp/bundle.json.gz"
 
 
 def push_web_bundle(bundle: Path, repo_id: str = DEFAULT_REPO) -> str:
-    """Upload the web-desk bundle next to the dataset; Vercel builds download it with HF_TOKEN."""
+    """Upload a web-desk bundle next to the dataset; Vercel builds download it with HF_TOKEN.
+    The watchmaking bundle goes to ``webapp/bundle.json.gz``, others under their own name."""
+    path = WEB_BUNDLE_PATH if bundle.name == "bundle.json.gz" else f"webapp/{bundle.name}"
     HfApi().upload_file(
         path_or_fileobj=str(bundle),
-        path_in_repo=WEB_BUNDLE_PATH,
+        path_in_repo=path,
         repo_id=repo_id,
         repo_type="dataset",
         commit_message="Update web desk bundle",
     )
-    return f"https://huggingface.co/datasets/{repo_id}/blob/main/{WEB_BUNDLE_PATH}"
+    return f"https://huggingface.co/datasets/{repo_id}/blob/main/{path}"

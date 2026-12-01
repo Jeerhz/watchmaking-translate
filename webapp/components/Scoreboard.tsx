@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import type { ComponentRow, Scoreboard as Data, StageRow, SystemRow, ValidationRow } from "@/lib/server/scoreboard";
-import { CATEGORIES, pairName } from "@/lib/types";
+import { CATEGORIES, DOMAIN_INFO, pairName, type Domain } from "@/lib/types";
 
 const ENOUGH = 30; // judgments per direction before a difference is worth acting on
 const f = (v: number | null, d = 1) => (v === null ? "—" : v.toFixed(d));
@@ -17,19 +17,19 @@ function byLang<T extends { lang: string }>(rows: T[]): [string, T[]][] {
   return pairs.map((l) => [l, rows.filter((r) => r.lang === l)] as [string, T[]]);
 }
 
-export default function Scoreboard() {
+export default function Scoreboard({ domain = "watch" }: { domain?: Domain }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/scoreboard")
+    fetch(`/api/scoreboard?domain=${domain}`)
       .then(async (r) => {
-        if (r.status === 401) return window.location.assign("/login?next=/scoreboard");
+        if (r.status === 401) return window.location.assign("/login?next=" + encodeURIComponent(window.location.pathname));
         if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `HTTP ${r.status}`);
         setData((await r.json()) as Data);
       })
       .catch((e: Error) => setError(e.message));
-  }, []);
+  }, [domain]);
 
   if (error) {
     return (
@@ -95,7 +95,7 @@ export default function Scoreboard() {
       <section className="panel">
         <h2 style={{ marginTop: 0 }}>Data</h2>
         <p className="small" style={{ margin: 0 }}>
-          Every validated text is kept with its source, the system’s draft and final, and the editor’s version: a growing test set and training set in GMT’s current style.
+          Every validated text is kept with its source, the system’s draft and final, and the editor’s version: a growing test set and training set in {DOMAIN_INFO[domain].published}’s current style.
         </p>
         <div className="row">
           <a className="btn ghost small" href="/api/store?kind=validation&format=jsonl">

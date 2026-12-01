@@ -143,3 +143,10 @@ Caveats for measuring:
   articles GMT originally wrote in English.
 - English → German has little GMT data: 2,200 magazine pairs.
 - The batch command line still translates from French only.
+
+## Nautism (Skippers): built, not measured
+
+A second subject in the desk since 1 December 2026 (see [nautic.md](nautic.md)). French → German
+has Skippers' own published pairs (8,085, issue 101 held out); every direction involving English
+relies on reference texts, because Skippers prints no English edition. No quality measurement yet.
+

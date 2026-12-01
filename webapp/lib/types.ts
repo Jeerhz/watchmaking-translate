@@ -1,5 +1,27 @@
 // Shapes shared by the API routes and the client.
 
+/** A subject area, with its own termbase, examples, style guides and passages:
+ *  watchmaking (GMT Magazine, WorldTempus) or nautism (Skippers). */
+export type Domain = "watch" | "nautic";
+export const DOMAINS: Domain[] = ["nautic", "watch"];
+export const isDomain = (x: unknown): x is Domain => x === "watch" || x === "nautic";
+/** Requests saved before domains existed carry none: they are watchmaking. */
+export const domainOf = (x: unknown): Domain => (isDomain(x) ? x : "watch");
+export const DOMAIN_INFO: Record<Domain, { name: string; magazine: string; published: string; blurb: string }> = {
+  watch: {
+    name: "Watchmaking",
+    magazine: "GMT Magazine",
+    published: "GMT",
+    blurb: "GMT Magazine and WorldTempus: the FH Berner dictionary, GMT’s published translations and house style.",
+  },
+  nautic: {
+    name: "Nautism",
+    magazine: "Skippers",
+    published: "Skippers",
+    blurb: "Skippers: sailing, racing and yachting. Skippers’ own French and German editions, Swiss navigation law, the racing case book, builders’ texts and nautical glossaries.",
+  },
+};
+
 /** A language the desk translates into. */
 export type Lang = "en" | "de" | "fr";
 /** A language the desk translates from. */
@@ -23,6 +45,17 @@ export const pairName = (pair: string): string => {
   return `${LANG_NAME[s] ?? s} → ${LANG_NAME[l] ?? l}`;
 };
 export type Effort = "high" | "xhigh" | "max";
+
+/** How each termbase source is named to the model and on screen. */
+export const TERM_SOURCE: Record<string, string> = {
+  gmt: "GMT usage",
+  berner: "FH Berner",
+  patek: "Patek Philippe",
+  fhh: "FHH",
+  wikidata: "Wikidata",
+  skippers: "Skippers usage",
+  reference: "reference texts",
+};
 
 /** [term, source, priority, definition] as exported by trad_gmt.mt.export */
 export type TargetRow = [string, string, number, string | null];
@@ -128,6 +161,8 @@ export interface Decision {
 }
 
 export interface TranslateRequest {
+  /** subject area (default: watchmaking) */
+  domain?: Domain;
   step: Step;
   lang: Lang;
   /** language of the source text (default: French) */

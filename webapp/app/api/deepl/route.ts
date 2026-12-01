@@ -2,7 +2,7 @@
 // GET reports whether DEEPL_API_KEY is set.
 
 import { buildRequest, DEEPL, translateDeepL } from "@/lib/server/deepl";
-import { TARGETS, isSrc, type Lang, type Src, type StreamEvent } from "@/lib/types";
+import { TARGETS, domainOf, isSrc, type Lang, type Src, type StreamEvent } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -15,7 +15,8 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  const { lang, source, swiss = true, context = null, src = "fr" } = (await req.json()) as {
+  const { lang, source, swiss = true, context = null, src = "fr", domain } = (await req.json()) as {
+    domain?: string;
     lang: Lang;
     src?: Src;
     source: string;
@@ -26,7 +27,7 @@ export async function POST(req: Request): Promise<Response> {
   if (source.split(/\s+/).length > MAX_WORDS) return Response.json({ error: `text longer than ${MAX_WORDS} words` }, { status: 413 });
   if (!DEEPL.configured) return Response.json({ error: "DeepL not configured" }, { status: 503 });
 
-  const request = buildRequest(source, lang, swiss, context, src);
+  const request = buildRequest(source, lang, swiss, context, src, domainOf(domain));
   const started = Date.now();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {

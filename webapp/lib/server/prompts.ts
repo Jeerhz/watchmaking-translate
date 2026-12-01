@@ -1,17 +1,66 @@
 // Prompt assembly — the templates themselves come from trad_gmt/mt/prompts.py via the bundle,
 // so the app and the batch pipeline send the same text.
 
-import { CATEGORIES, LANG_NAME, TARGETS, type Decision, type Diagnosis, type Example, type Lang, type Off, type Src, type TermHit } from "../types";
+import { CATEGORIES, LANG_NAME, TARGETS, TERM_SOURCE, type Decision, type Diagnosis, type Domain, type Example, type Lang, type Off, type Src, type TermHit } from "../types";
 import { getEngine } from "./engine";
 import { STYLE_DE_FROM_EN, STYLE_FR } from "./style-en-source";
 
-const SOURCE_LABEL: Record<string, string> = {
-  gmt: "GMT usage",
-  berner: "FH Berner",
-  patek: "Patek Philippe",
-  fhh: "FHH",
-  wikidata: "Wikidata",
+const SOURCE_LABEL = TERM_SOURCE;
+
+/** What the editor and pruning prompts say about the publication and its subject. The prompts
+ *  below are written for watchmaking; another domain swaps these words in (forDomain), so the
+ *  watchmaking prompts stay exactly as measured. */
+interface Persona {
+  publisher: string;
+  /** adjective: "a French watchmaking text" */
+  field: string;
+  journalist: string;
+  /** label of the house examples, and of the others */
+  house: string;
+  reference: string;
+  /** pruning: ordinary words a string match catches, by source language */
+  ordinary: Record<Src, string>;
+}
+
+export const PERSONA: Record<Domain, Persona> = {
+  watch: {
+    publisher: "GMT Publishing (GMT Magazine, WorldTempus)",
+    field: "watchmaking",
+    journalist: "watch journalist",
+    house: "GMT",
+    reference: "industry",
+    ordinary: {
+      fr: "(for example “approche” meaning approach, “soleil” meaning the sun, “nuit” in “bleu nuit”)",
+      en: "(for example “train” meaning a railway train, “bridge” meaning a river bridge, “spring” meaning the season, “second” meaning the ordinal)",
+    },
+  },
+  nautic: {
+    publisher: "Skippers, the Swiss sailing and yachting magazine of GMT Publishing",
+    field: "nautical",
+    journalist: "yachting journalist",
+    house: "Skippers",
+    reference: "reference",
+    ordinary: {
+      fr: "(for example “voile” meaning a veil, “course” meaning shopping or a running race, “pont” meaning a road bridge, “bord” in “au bord de la route”)",
+      en: "(for example “bow” meaning to bow one’s head, “sheet” meaning a sheet of paper, “head” meaning a person’s head, “line” meaning a queue, “race” meaning ethnicity)",
+    },
+  },
 };
+
+/** The watchmaking wording of a prompt, rewritten for another domain. Apply before fill(). */
+export function forDomain(tpl: string, domain: Domain): string {
+  if (domain === "watch") return tpl;
+  const w = PERSONA.watch;
+  const d = PERSONA[domain];
+  return tpl
+    .replaceAll(w.publisher, d.publisher)
+    .replaceAll(w.journalist, d.journalist)
+    .replaceAll(w.field, d.field)
+    .replaceAll(`the ${w.house} <examples>`, `the ${d.house} <examples>`)
+    .replaceAll(`the ${w.house} examples`, `the ${d.house} examples`)
+    .replaceAll(`${w.house} translator`, `${d.house} translator`)
+    .replaceAll(`${w.house} house style`, `${d.house} house style`);
+}
 
 /** The templates are written for a French source. For an English source the same templates are
  *  used with the source language renamed, so the French-source prompts stay exactly as measured.
@@ -21,7 +70,8 @@ export function forSource(tpl: string, src: Src): string {
   return tpl
     .replace(/French/g, "English")
     .replace(/lang="fr"/g, 'lang="en"')
-    .replace("(nuit, phase…)", "(night, phase…)");
+    .replace("(nuit, phase…)", "(night, phase…)")
+    .replace("(voile, course…)", "(sheet, bow…)");
 }
 
 export function fill(tpl: string, f: Record<string, string>): string {
@@ -30,7 +80,7 @@ export function fill(tpl: string, f: Record<string, string>): string {
   );
 }
 
-export function renderGlossary(hits: TermHit[], lang: Lang): string {
+export function renderGlossary(hits: TermHit[], lang: Lang, labels: Record<string, string> = SOURCE_LABEL): string {
   if (!hits.length) return "(no glossary term found)";
   return hits
     .map((h) => {
@@ -38,18 +88,19 @@ export function renderGlossary(hits: TermHit[], lang: Lang): string {
       const homonyms = t.length > 1 && new Set(t.map((x) => x[3])).size > 1;
       const parts = t
         .slice(0, 4)
-        .map((x) => `${x[0]} [${SOURCE_LABEL[x[1]] ?? x[1]}]` + (homonyms && x[3] ? ` — ${x[3]}` : ""));
+        .map((x) => `${x[0]} [${labels[x[1]] ?? x[1]}]` + (homonyms && x[3] ? ` — ${x[3]}` : ""));
       return `- ${h.term} → ${parts.join(" | ")}`;
     })
     .join("\n");
 }
 
-export function renderExamples(examples: Example[], lang: Lang, src: Src = "fr"): string {
+export function renderExamples(examples: Example[], lang: Lang, src: Src = "fr", domain: Domain = "watch"): string {
   if (!examples.length) return "(no example)";
   const code = lang.toUpperCase();
   const from = src.toUpperCase();
+  const { house, reference } = PERSONA[domain];
   return examples
-    .map((e) => `[${e.pool === "style" ? "GMT" : "industry"}]\n${from}: ${e.src}\n${code}: ${e.tgt}`)
+    .map((e) => `[${e.pool === "style" ? house : reference}]\n${from}: ${e.src}\n${code}: ${e.tgt}`)
     .join("\n\n");
 }
 
@@ -90,18 +141,20 @@ export function fields(
   swiss: boolean,
   off: Off[] = [],
   src: Src = "fr",
+  domain: Domain = "watch",
 ): Record<string, string> {
-  const { bundle } = getEngine();
+  const { bundle } = getEngine(domain);
   const variety = lang === "de" ? (swiss ? bundle.swiss_de : bundle.germany_de ?? "") : "";
   // the guides give their cues in the source language, so each direction has its own
-  const guide = lang === "fr" ? STYLE_FR : src === "en" ? STYLE_DE_FROM_EN : bundle.style[lang];
+  const fromEn = bundle.style_from_en ?? { fr: STYLE_FR, de: STYLE_DE_FROM_EN };
+  const guide = lang === "fr" ? fromEn.fr : src === "en" ? fromEn.de : bundle.style[lang];
   const style = guide + variety;
   return {
     target: lang,
     target_name: LANG_NAME[lang],
     style_guide: off.includes("style") ? VARIETY[lang](swiss) : style,
-    glossary: renderGlossary(off.includes("termbase") ? [] : hits, lang),
-    examples: renderExamples(off.includes("examples") ? [] : examples, lang, src),
+    glossary: renderGlossary(off.includes("termbase") ? [] : hits, lang, { ...SOURCE_LABEL, ...bundle.source_labels }),
+    examples: renderExamples(off.includes("examples") ? [] : examples, lang, src, domain),
     context: renderContext(ctx, lang, src),
     source,
   };
@@ -240,15 +293,14 @@ export function renderErrors(errors: Diagnosis[]): string {
 // Term pruning: the termbase lookup is a longest string match, so it also catches ordinary words
 // (“approche”, “soleil”, “nuit”). One cheap call removes those before any prompt or check uses them.
 
-const PRUNE_FR = `You prepare terminology for translators of French watchmaking journalism. A dictionary lookup matched the entries below in a French text by string matching alone. Decide which matches are spurious: the French word or phrase is NOT used in the text in the technical or watchmaking sense the dictionary entry describes — it is an ordinary word (for example “approche” meaning approach, “soleil” meaning the sun, “nuit” in “bleu nuit”), part of a name, or part of a different expression.
+const pruneSystem = (src: Src, p: Persona): string => {
+  const lang = LANG_NAME[src];
+  return `You prepare terminology for translators of ${lang} ${p.field} journalism. A dictionary lookup matched the entries below in ${src === "en" ? "an" : "a"} ${lang} text by string matching alone. Decide which matches are spurious: the ${lang} word or phrase is NOT used in the text in the technical or ${p.field} sense the dictionary entry describes — it is an ordinary word ${p.ordinary[src]}, part of a name, or part of a different expression.
 
 List only the entries that are clearly spurious. When in doubt, keep the entry: a missing term costs more than an extra one.`;
+};
 
-const PRUNE_EN = `You prepare terminology for translators of English watchmaking journalism. A dictionary lookup matched the entries below in an English text by string matching alone. Decide which matches are spurious: the English word or phrase is NOT used in the text in the technical or watchmaking sense the dictionary entry describes — it is an ordinary word (for example “train” meaning a railway train, “bridge” meaning a river bridge, “spring” meaning the season, “second” meaning the ordinal), part of a name, or part of a different expression.
-
-List only the entries that are clearly spurious. When in doubt, keep the entry: a missing term costs more than an extra one.`;
-
-export const PRUNE_SYSTEM: Record<Src, string> = { fr: PRUNE_FR, en: PRUNE_EN };
+export const PRUNE_SYSTEM = (src: Src, domain: Domain = "watch"): string => pruneSystem(src, PERSONA[domain]);
 
 export const PRUNE_SCHEMA = {
   type: "object",

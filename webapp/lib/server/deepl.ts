@@ -6,7 +6,7 @@
 
 import setup from "@/lib/deepl-setup.json";
 import { findTerms } from "@/lib/server/engine";
-import type { Lang, Src } from "@/lib/types";
+import type { Domain, Lang, Src } from "@/lib/types";
 
 const KEY = process.env.DEEPL_API_KEY ?? "";
 const BASE = KEY.endsWith(":fx") ? "https://api-free.deepl.com" : "https://api.deepl.com";
@@ -27,14 +27,16 @@ function caseFor(tgt: string, lang: Lang): string {
 }
 
 /** Watchmaking termbase hits the glossary does not cover, as one-term instructions (≤ limit). */
-export function softInstructions(source: string, lang: Lang, swiss: boolean, limit = 5, src: Src = "fr"): string[] {
+export function softInstructions(source: string, lang: Lang, swiss: boolean, limit = 5, src: Src = "fr", domain: Domain = "watch"): string[] {
   const out: string[] = [];
-  for (const h of findTerms(source, lang, 30, src)) {
+  for (const h of findTerms(source, lang, 30, src, domain)) {
     const fr = h.term.toLowerCase();
-    if (HARD[lang].has(fr) || HARD[lang].has(h.surface.toLowerCase())) continue;
+    if (domain === "watch" && (HARD[lang].has(fr) || HARD[lang].has(h.surface.toLowerCase()))) continue;
     // everyday words are left to DeepL: one-word terms pass only if they are watchmaking words
-    // (French source) or carry a GMT house rule (English source)
-    if (!fr.includes(" ") && !(src === "fr" ? WATCH.has(fr) : h[lang][0][2] <= 0)) continue;
+    // (French source) or carry a GMT house rule (English source); for nautism, only if
+    // the magazine's own usage or the racing rules give them
+    const oneWordOk = domain === "nautic" ? h[lang][0][2] <= 1 : src === "fr" ? WATCH.has(fr) : h[lang][0][2] <= 0;
+    if (!fr.includes(" ") && !oneWordOk) continue;
     let tgt = caseFor(h[lang][0][0], lang);
     // dictionary headwords are capitalised ("Phases de lune"); GMT house terms keep their own case
     if (lang === "fr" && h[lang][0][2] > 0 && /^\p{Lu}\p{Ll}/u.test(tgt)) tgt = tgt[0].toLowerCase() + tgt.slice(1);
@@ -58,9 +60,21 @@ const TARGET_CODE = (lang: Lang, swiss: boolean): string => (lang === "en" ? "EN
  *  a French source. Not measured yet in this direction. */
 function buildFromEnglish(source: string, lang: Lang, swiss: boolean, context: string | null): DeepLRequest {
   const soft = lang === "fr" ? softInstructions(source, lang, swiss, 5, "en") : [];
+  return plain(source, "EN", lang, swiss, context, soft);
+}
+
+/** Nautism: no DeepL glossary or style list exists for Skippers yet, so DeepL gets the
+ *  surrounding paragraphs and up to five term instructions from the nautical termbase, in
+ *  every direction. Not measured. */
+function buildNautic(source: string, lang: Lang, swiss: boolean, context: string | null, src: Src): DeepLRequest {
+  const soft = softInstructions(source, lang, swiss, 5, src, "nautic");
+  return plain(source, src === "en" ? "EN" : "FR", lang, swiss, context, soft);
+}
+
+function plain(source: string, from: string, lang: Lang, swiss: boolean, context: string | null, soft: string[]): DeepLRequest {
   const body: Record<string, unknown> = {
     text: [source],
-    source_lang: "EN",
+    source_lang: from,
     target_lang: TARGET_CODE(lang, swiss),
     model_type: "quality_optimized",
     preserve_formatting: true,
@@ -72,7 +86,8 @@ function buildFromEnglish(source: string, lang: Lang, swiss: boolean, context: s
   return { body, soft };
 }
 
-export function buildRequest(source: string, lang: Lang, swiss: boolean, context: string | null, src: Src = "fr"): DeepLRequest {
+export function buildRequest(source: string, lang: Lang, swiss: boolean, context: string | null, src: Src = "fr", domain: Domain = "watch"): DeepLRequest {
+  if (domain === "nautic") return buildNautic(source, lang, swiss, context, src);
   if (src === "en") return buildFromEnglish(source, lang, swiss, context);
   const soft = lang === "en" ? softInstructions(source, lang, swiss) : [];
   const body: Record<string, unknown> = {

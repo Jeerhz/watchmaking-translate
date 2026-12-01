@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Scoreboard from "@/components/Scoreboard";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Scoreboard — GMT Translation Desk" };
-
-export default function Page() {
-  return <Scoreboard />;
+// The scoreboard now lives under each domain; old links open the watchmaking one.
+export default function ScoreboardPage() {
+  redirect("/watch/scoreboard");
 }

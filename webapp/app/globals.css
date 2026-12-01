@@ -297,3 +297,19 @@ a.btn { text-decoration: none; display: inline-block; }
 .desk-top > .panel + .panel, .outputs > .panel + .panel { border-left: 1px solid var(--line); padding-left: 18px; }
 @media (max-width: 980px) { .desk-top > .panel + .panel, .outputs > .panel + .panel { border-left: 0; padding-left: 0; } }
 .cands > .cand:first-child { border-left-color: transparent; }
+
+/* ---------- subjects: the first page and the switch in the header ---------- */
+.domain-switch a { text-decoration: none; color: var(--ink); padding: 6px 12px; font-size: 13px; font-weight: 500; }
+.domain-switch a[aria-current="true"] { background: var(--ink); color: var(--bg); }
+.domain-switch a:not([aria-current]):hover { color: var(--gold-ink); }
+.home { max-width: 1040px; }
+.domain-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0; border: 1px solid var(--line); }
+.domain-card { display: grid; gap: 10px; align-content: start; padding: 28px 28px 24px; text-decoration: none; color: var(--ink); background: var(--panel-2); border-top: 3px solid var(--gold); transition: background .15s; }
+.domain-card + .domain-card { border-left: 1px solid var(--line); }
+.domain-card:hover, .domain-card:focus-visible { background: var(--gold-soft); color: var(--ink); }
+.domain-card .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--gold-ink); font-weight: 600; }
+.domain-card .domain-name { font-size: 1.7rem; font-weight: 600; letter-spacing: var(--track); }
+.domain-card .domain-blurb { color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.domain-card .domain-dirs { color: var(--muted); font-size: 13px; }
+.domain-card .domain-go { margin-top: 8px; font-weight: 600; font-size: 14px; color: var(--gold-ink); }
+@media (max-width: 700px) { .domain-card + .domain-card { border-left: 0; border-top: 3px solid var(--gold); } }

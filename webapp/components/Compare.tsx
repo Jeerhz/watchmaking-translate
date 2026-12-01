@@ -5,16 +5,17 @@
 // (Error Span Annotation, WMT 2024); judgments go to the shared store and feed the scoreboard.
 
 import { useEffect, useRef, useState } from "react";
-import { CANDIDATES, type Candidate, type Judgment, type Span } from "@/lib/candidates";
-import { cost, pruneTerms, rememberedName, rememberName, saveEvent } from "@/lib/client";
+import { CANDIDATES, candidateLabel, type Candidate, type Judgment, type Span } from "@/lib/candidates";
+import { cost, pruneTerms, rememberedName, rememberName, saveEvent, setDomain } from "@/lib/client";
 import { runQA, summarize } from "@/lib/qa";
 import { splitParagraphs } from "@/lib/textnorm";
-import { LANG_NAME, SOURCES, TARGETS, langLabel, pairOf, perLang, type Analysis, type Effort, type Lang, type Src, type TermHit } from "@/lib/types";
+import { DOMAIN_INFO, LANG_NAME, SOURCES, TARGETS, langLabel, pairOf, perLang, type Analysis, type Domain, type Effort, type Lang, type Src, type TermHit } from "@/lib/types";
 import { marked, paragraphOffsets, type Mark } from "./marks";
 import { emptyRun, runLanguage, worksFrom, type LangRun } from "./run";
 
-const BY_ID = Object.fromEntries(CANDIDATES.map((c) => [c.id, c])) as Record<string, Candidate>;
 const LOCAL = "gmt-judgments-unsent";
+/** Browser storage keys: watchmaking keeps the original names, other domains their own. */
+export const storageKey = (key: string, domain: Domain): string => (domain === "watch" ? key : key.replace(/^gmt-/, `${domain}-`));
 
 interface Sample {
   id: string;
@@ -52,7 +53,9 @@ async function pool(tasks: (() => Promise<void>)[], size: number): Promise<void>
   );
 }
 
-export default function Compare() {
+export default function Compare({ domain = "watch" }: { domain?: Domain }) {
+  setDomain(domain);
+  const info = DOMAIN_INFO[domain];
   const [src, setSrc] = useState<Src>("fr");
   const [text, setText] = useState("");
   const [samples, setSamples] = useState<Sample[]>([]);
@@ -83,37 +86,40 @@ export default function Compare() {
     setRater(rememberedName());
     let arrived = false;
     try {
-      const sent = localStorage.getItem("gmt-compare-text");
+      const sent = localStorage.getItem(storageKey("gmt-compare-text", domain));
       if (sent?.trim()) {
         arrived = true;
         setText(sent);
-        if (localStorage.getItem("gmt-compare-source") === "en") setSrc("en");
+        if (localStorage.getItem(storageKey("gmt-compare-source", domain)) === "en") setSrc("en");
       }
-      localStorage.removeItem("gmt-compare-text");
-      localStorage.removeItem("gmt-compare-source");
+      localStorage.removeItem(storageKey("gmt-compare-text", domain));
+      localStorage.removeItem(storageKey("gmt-compare-source", domain));
     } catch {}
     const json = (r: Response) => (r.ok ? r.json() : null);
-    // open on a random GMT Magazine passage, unless a text was sent over from the Translator
-    fetch("/api/samples")
+    // open on a random magazine passage, unless a text was sent over from the Translator
+    fetch(`/api/samples?domain=${domain}`)
       .then((r) => (r.ok ? r.json() : []))
       .then((list: Sample[]) => {
         setSamples(list);
-        if (!arrived && list.length) {
-          const s = list[Math.floor(Math.random() * list.length)];
+        const french = list.filter((s) => s.fr?.trim());
+        if (!arrived && french.length) {
+          const s = french[Math.floor(Math.random() * french.length)];
           setSample(s);
           setText((t) => (t.trim() ? t : s.fr));
         }
       })
       .catch(() => undefined);
-    Promise.all([fetch("/api/deepl").then(json), fetch("/api/open-mt").then(json)])
+    Promise.all([fetch("/api/deepl").then(json), domain === "watch" ? fetch("/api/open-mt").then(json) : null])
       .then(([d, o]) => setHave({ deepl: Boolean(d?.configured), open: Boolean(o?.configured) }))
       .catch(() => undefined);
-  }, []);
+  }, [domain]);
 
   const LANGS = TARGETS[src];
+  /** passages that exist in the source language (Skippers prints no English) */
+  const srcSamples = samples.filter((s) => s[src]?.trim());
   const usable = (c: Candidate) =>
-    (!c.system || worksFrom(c.system, src)) &&
-    (c.needs === "sample" ? Boolean(sample && text.trim() === sample[src].trim()) : c.needs === "deepl" ? have.deepl : c.needs === "open" ? have.open : true);
+    (!c.system || worksFrom(c.system, src, domain)) &&
+    (c.needs === "sample" ? Boolean(sample && sample[src]?.trim() && text.trim() === sample[src].trim()) : c.needs === "deepl" ? have.deepl : c.needs === "open" ? have.open : true);
   const picked = CANDIDATES.filter((c) => chosen[c.id] && usable(c));
 
   function pickSample(s: Sample | null) {
@@ -125,7 +131,7 @@ export default function Compare() {
   function chooseSource(next: Src) {
     if (next === src) return;
     setSrc(next);
-    setText(sample ? sample[next] : "");
+    setText(sample?.[next] ?? "");
   }
 
   async function run() {
@@ -137,7 +143,7 @@ export default function Compare() {
     setRunSrc(null);
     const res = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: body, src }) });
     if (res.status === 401) {
-      window.location.assign("/login?next=/");
+      window.location.assign("/login?next=" + encodeURIComponent(window.location.pathname));
       return;
     }
     if (!res.ok) {
@@ -155,7 +161,8 @@ export default function Compare() {
     setBest(perLang(() => null));
     setRevealed(perLang(() => false));
     setSaved(perLang(() => null));
-    setOrder(perLang(() => shuffle(picked.map((c) => c.id))));
+    // the published text joins only the languages it exists in
+    setOrder(perLang((l) => shuffle(picked.filter((c) => c.id !== "gmt" || smp?.[l]?.trim()).map((c) => c.id))));
 
     // one pruning call serves every Claude-edited candidate
     let gone = new Set<string>();
@@ -184,7 +191,7 @@ export default function Compare() {
       for (const c of picked) {
         const k = `${lang}:${c.id}`;
         if (c.id === "gmt") {
-          if (smp) setRuns((m) => ({ ...m, [k]: { ...emptyRun(), status: "done", final: smp[lang], edited: smp[lang], live: smp[lang] } }));
+          if (smp?.[lang]?.trim()) setRuns((m) => ({ ...m, [k]: { ...emptyRun(), status: "done", final: smp[lang], edited: smp[lang], live: smp[lang] } }));
           continue;
         }
         const job = () =>
@@ -222,6 +229,7 @@ export default function Compare() {
     if (!runSrc || !rater.trim()) return;
     rememberName(rater);
     const j: Judgment = {
+      domain,
       rater: rater.trim(),
       sample: runSrc.sample?.id ?? null,
       lang,
@@ -257,7 +265,7 @@ export default function Compare() {
   const into = TARGETS[src].filter((l) => langs[l]).map((l) => langLabel(l, swiss)).join(" and ");
   const progress =
     phase === "read"
-      ? "Reading the text: looking up GMT’s terms and published sentences…"
+      ? `Reading the text: looking up ${info.published}’s terms and published sentences…`
       : phase === "terms"
         ? "Checking which terms apply to this text…"
         : phase === "translate"
@@ -280,9 +288,15 @@ export default function Compare() {
             </div>
             <span className="muted small">into {into}</span>
           </div>
-          {samples.length > 0 && (
-            <button className="btn ghost small" type="button" disabled={running} onClick={() => pickSample(samples[Math.floor(Math.random() * samples.length)])} title="Load a passage from GMT Magazine: GMT’s own text then joins the comparison">
-              Load a GMT Magazine passage
+          {srcSamples.length > 0 && (
+            <button
+              className="btn ghost small"
+              type="button"
+              disabled={running}
+              onClick={() => pickSample(srcSamples[Math.floor(Math.random() * srcSamples.length)])}
+              title={`Load a passage from ${info.magazine}: the published translation then joins the comparison`}
+            >
+              Load a {info.magazine} passage
             </button>
           )}
         </div>
@@ -292,7 +306,7 @@ export default function Compare() {
           style={{ minHeight: 130 }}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={`Paste ${LANG_NAME[src]} text here, or load a GMT Magazine passage.`}
+          placeholder={srcSamples.length ? `Paste ${LANG_NAME[src]} text here, or load a ${info.magazine} passage.` : `Paste ${LANG_NAME[src]} text here.`}
           aria-label={`${LANG_NAME[src]} source text`}
         />
         <div className="row">
@@ -322,14 +336,14 @@ export default function Compare() {
         )}
         {showParams && (
           <div id="params" className="params">
-            {samples.length > 0 && (
+            {srcSamples.length > 0 && (
               <div className="row" style={{ gap: "6px 16px" }}>
                 <span className="label" style={{ minWidth: 190 }}>
-                  GMT Magazine passage
+                  {info.magazine} passage
                 </span>
-                <select value={sample?.id ?? ""} onChange={(e) => pickSample(samples.find((s) => s.id === e.target.value) ?? null)} disabled={running} aria-label="GMT Magazine passage">
+                <select value={sample?.id ?? ""} onChange={(e) => pickSample(srcSamples.find((s) => s.id === e.target.value) ?? null)} disabled={running} aria-label={`${info.magazine} passage`}>
                   <option value="">Choose a passage…</option>
-                  {samples.map((s) => (
+                  {srcSamples.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.title} — {s[src].slice(0, 50)}…
                     </option>
@@ -342,10 +356,10 @@ export default function Compare() {
                 <span className="label" style={{ minWidth: 190 }}>
                   {title}
                 </span>
-                {list.map((c) => (
-                  <label key={c.id} className="check" title={c.help} style={{ opacity: usable(c) ? 1 : 0.45 }}>
+                {list.filter((c) => !c.system || worksFrom(c.system, "fr", domain) || worksFrom(c.system, "en", domain)).map((c) => (
+                  <label key={c.id} className="check" title={c.id === "gmt" ? `What ${info.magazine} printed in that language (passages only), hidden among the systems` : c.help} style={{ opacity: usable(c) ? 1 : 0.45 }}>
                     <input type="checkbox" checked={Boolean(chosen[c.id]) && usable(c)} disabled={running || !usable(c)} onChange={(e) => setChosen((x) => ({ ...x, [c.id]: e.target.checked }))} />{" "}
-                    {g === 1 ? c.label.replace(/^Claude \+ editor, /, "").replace(/^Claude, /, "").replace(/^Claude \+ previous/, "previous") : c.label}
+                    {g === 1 ? candidateLabel(c.id, domain).replace(/^Claude \+ editor, /, "").replace(/^Claude, /, "").replace(/^Claude \+ previous/, "previous") : candidateLabel(c.id, domain)}
                   </label>
                 ))}
               </div>
@@ -387,6 +401,7 @@ export default function Compare() {
         runSrc.langs.map((lang) => (
           <LangCompare
             key={lang}
+            domain={domain}
             lang={lang}
             src={runSrc.src}
             source={runSrc.text}
@@ -412,6 +427,7 @@ export default function Compare() {
 }
 
 function LangCompare(props: {
+  domain: Domain;
   lang: Lang;
   src: Src;
   source: string;
@@ -440,7 +456,7 @@ function LangCompare(props: {
   const paras = cands.map(({ r }) => splitParagraphs(textOf(r)));
   const offs = cands.map(({ r }, i) => paragraphOffsets(textOf(r), paras[i]));
   const aligned = allDone && srcParas.length > 1 && paras.every((p, i) => cands[i].r.status !== "done" || p.length === srcParas.length);
-  const name = (i: number) => (blind ? `Candidate ${letter(i)}` : `${letter(i)} · ${BY_ID[order[i]]?.label ?? order[i]}`);
+  const name = (i: number) => (blind ? `Candidate ${letter(i)}` : `${letter(i)} · ${candidateLabel(order[i], props.domain)}`);
   const locked = props.saved !== null;
 
   /** Turn the browser's selection inside one candidate's text into offsets in that text. */

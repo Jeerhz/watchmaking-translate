@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// The comparison is the home page; old links to /compare still work.
+// The comparison now lives under each domain; old links open the watchmaking one.
 export default function ComparePage() {
-  redirect("/");
+  redirect("/watch");
 }

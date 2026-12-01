@@ -188,5 +188,78 @@ def style_stats_cmd() -> None:
         typer.echo(f"{label:>22}: {n}")
 
 
+nautic_app = typer.Typer(no_args_is_help=True, help="Nautism (Skippers magazine) data and bundle.")
+app.add_typer(nautic_app, name="nautic")
+
+
+def _nautic_collectors() -> dict[str, Callable[[], SourceOutput]]:
+    from trad_gmt.nautic import builders, casebook, eulaw, fedlex, skippers, wikidata
+
+    return {
+        m.NAME: m.collect for m in (skippers, wikidata, fedlex, eulaw, casebook, builders)
+    }
+
+
+@nautic_app.command("collect")
+def nautic_collect(
+    sources: list[str] = typer.Argument(None, help="Sources to collect (default: all)"),
+) -> None:
+    """Extract / crawl nautism sources into data/nautic/<source>/."""
+    from trad_gmt.nautic.store import save
+
+    collectors = _nautic_collectors()
+    for name in sources or list(collectors):
+        if name not in collectors:
+            raise typer.BadParameter(f"unknown source {name!r}; choose from {list(collectors)}")
+        out = collectors[name]()
+        path = save(out)
+        typer.echo(f"{name}: {out.info.n_terms} terms, {out.info.n_segments} segments → {path}")
+
+
+@nautic_app.command("terms")
+def nautic_terms(
+    action: str = typer.Argument(..., help="submit (send the batch) or collect (wait, attest, save)"),
+) -> None:
+    """Skippers usage: French → German terms from the magazine's own pairs (Claude batch)."""
+    from trad_gmt.nautic import terms
+
+    if action == "submit":
+        typer.echo(terms.submit())
+    elif action == "collect":
+        typer.echo(terms.collect())
+    else:
+        raise typer.BadParameter("submit or collect")
+
+
+@nautic_app.command("reference-terms")
+def nautic_reference_terms(
+    action: str = typer.Argument(..., help="submit (send the batch) or collect (wait, attest, save)"),
+) -> None:
+    """Reference usage: French → English / German terms from the reference sources' pairs."""
+    from trad_gmt.nautic import reference_terms
+
+    if action == "submit":
+        typer.echo(reference_terms.submit())
+    elif action == "collect":
+        typer.echo(reference_terms.collect())
+    else:
+        raise typer.BadParameter("submit or collect")
+
+
+@nautic_app.command("export")
+def nautic_export(
+    push_bundle: bool = typer.Option(False, "--push", help="Upload the bundle to the private Hub dataset"),
+) -> None:
+    """Write webapp/data/bundle-nautic.json.gz from data/nautic/."""
+    from trad_gmt.nautic.export import export
+
+    out = export()
+    typer.echo(out)
+    if push_bundle:
+        from trad_gmt.hub import push_web_bundle
+
+        typer.echo(push_web_bundle(out))
+
+
 if __name__ == "__main__":
     app()

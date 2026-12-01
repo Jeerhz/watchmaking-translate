@@ -20,6 +20,7 @@ import {
   pairOf,
   type Lang,
   type Off,
+  type Domain,
   type Src,
   type TermHit,
   type Usage,
@@ -41,16 +42,20 @@ export const STEP_LABEL: Record<StepId, string> = {
 /** A whole translation system: who drafts and who edits. */
 export type SystemId = "claude" | "deepl-claude" | "fusion" | "deepl" | "open" | "claude-legacy";
 
-export const SYSTEMS: { id: SystemId; label: string; help: string; needs?: "deepl" | "open"; sources?: Src[] }[] = [
-  { id: "claude", label: "Claude + editor", help: "Claude drafts with GMT’s terms, examples and style guide; the editor diagnoses the errors, then repairs only those" },
-  { id: "deepl-claude", label: "DeepL + Claude editor", help: "DeepL drafts (GMT glossary, context); Claude’s editor diagnoses and repairs the draft", needs: "deepl" },
+export const SYSTEMS: { id: SystemId; label: string; help: string; needs?: "deepl" | "open"; sources?: Src[]; domains?: Domain[] }[] = [
+  { id: "claude", label: "Claude + editor", help: "Claude drafts with the magazine’s terms, examples and style guide; the editor diagnoses the errors, then repairs only those" },
+  { id: "deepl-claude", label: "DeepL + Claude editor", help: "DeepL drafts (glossary or term instructions, context); Claude’s editor diagnoses and repairs the draft", needs: "deepl" },
   { id: "fusion", label: "Claude + DeepL, one editor", help: "Both draft; the editor checks Claude’s draft with DeepL’s version beside it", needs: "deepl" },
-  { id: "deepl", label: "DeepL alone", help: "DeepL with the GMT glossary, house style and context — no editor", needs: "deepl" },
-  { id: "open", label: "Fine-tuned model alone", help: "Our fine-tuned open model, one pass with termbase hints — no editor", needs: "open", sources: ["fr"] },
+  { id: "deepl", label: "DeepL alone", help: "DeepL with the glossary or term instructions, house style where set up, and context — no editor", needs: "deepl" },
+  { id: "open", label: "Fine-tuned model alone", help: "Our fine-tuned open model, one pass with termbase hints — no editor", needs: "open", sources: ["fr"], domains: ["watch"] },
   { id: "claude-legacy", label: "Claude + previous editor", help: "The editor used until November 2026: one free rewrite, then a QA correction pass" },
 ];
-/** Does this system translate from this source language? (the fine-tuned model was trained on French only) */
-export const worksFrom = (id: SystemId, src: Src): boolean => SYSTEMS.find((s) => s.id === id)?.sources?.includes(src) ?? true;
+/** Does this system translate from this source language, in this domain? (the fine-tuned model
+ *  was trained on French watchmaking only) */
+export const worksFrom = (id: SystemId, src: Src, domain: Domain = "watch"): boolean => {
+  const s = SYSTEMS.find((x) => x.id === id);
+  return (s?.sources?.includes(src) ?? true) && (s?.domains?.includes(domain) ?? true);
+};
 export const SYSTEM_LABEL = Object.fromEntries(SYSTEMS.map((s) => [s.id, s.label])) as Record<SystemId, string>;
 
 /** Components switched off for one run, to measure what each contributes. */

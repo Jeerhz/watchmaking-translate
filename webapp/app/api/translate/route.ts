@@ -13,10 +13,11 @@ import {
   REPAIR_USER,
   fields,
   fill,
+  forDomain,
   forSource,
   renderErrors,
 } from "@/lib/server/prompts";
-import { TARGETS, isSrc, type Src, type Step, type StreamEvent, type TranslateRequest } from "@/lib/types";
+import { TARGETS, domainOf, isSrc, type Domain, type Src, type Step, type StreamEvent, type TranslateRequest } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -31,6 +32,7 @@ export async function POST(req: Request): Promise<Response> {
   const body = (await req.json()) as TranslateRequest;
   const { step, lang, source } = body;
   const src: Src = body.src ?? "fr";
+  const domain = domainOf(body.domain);
   if (!isSrc(src) || !TARGETS[src].includes(lang) || !STEPS.includes(step) || !source?.trim()) {
     return Response.json({ error: "bad request" }, { status: 400 });
   }
@@ -41,16 +43,16 @@ export async function POST(req: Request): Promise<Response> {
     return Response.json({ error: "draft required" }, { status: 400 });
   }
 
-  const { bundle } = getEngine();
+  const { bundle } = getEngine(domain);
   const off = body.off ?? [];
-  const found = evidence(source, lang, src);
+  const found = evidence(source, lang, src, domain);
   const drop = new Set(body.dropTerms ?? []);
   const hits = off.includes("termbase") ? [] : found.hits.filter((h) => !drop.has(h.key));
   const examples = off.includes("examples") ? [] : found.examples;
-  const f = fields(source, lang, hits, examples, { context: body.context, article: body.article, decisions: body.decisions }, Boolean(body.swiss), off, src);
+  const f = fields(source, lang, hits, examples, { context: body.context, article: body.article, decisions: body.decisions }, Boolean(body.swiss), off, src, domain);
   // templates are renamed for the source language first, then filled
   const p = Object.fromEntries(Object.entries(bundle.prompts).map(([k, v]) => [k, forSource(v, src)])) as typeof bundle.prompts;
-  const [diagnoseSystem, diagnoseUser, repairSystem, repairUser] = [DIAGNOSE_SYSTEM, DIAGNOSE_USER, REPAIR_SYSTEM, REPAIR_USER].map((t) => forSource(t, src));
+  const [diagnoseSystem, diagnoseUser, repairSystem, repairUser] = [DIAGNOSE_SYSTEM, DIAGNOSE_USER, REPAIR_SYSTEM, REPAIR_USER].map((t) => forSource(forDomain(t, domain), src));
   const issues = (body.issues ?? []).map((i) => `- ${i}`).join("\n");
   let system: string;
   let user: string;
@@ -59,18 +61,18 @@ export async function POST(req: Request): Promise<Response> {
     system = fill(p.translate_system, f);
     user = fill(p.translate_user, f);
   } else if (step === "diagnose") {
-    const notes = [...editorNotes(body, "diagnose"), ...(issues ? [`<qa_flags>\n${issues}\n</qa_flags>`] : [])];
+    const notes = [...editorNotes(body, "diagnose", domain), ...(issues ? [`<qa_flags>\n${issues}\n</qa_flags>`] : [])];
     system = fill(diagnoseSystem, f);
     user = fill(diagnoseUser, { ...f, draft: body.draft!, notes: notes.length ? "\n" + notes.join("\n\n") + "\n" : "" });
     schema = DIAGNOSE_SCHEMA;
   } else if (step === "repair") {
-    const notes = editorNotes(body, "repair");
+    const notes = editorNotes(body, "repair", domain);
     system = fill(repairSystem, f);
     user = fill(repairUser, { ...f, draft: body.draft!, errors: renderErrors(body.errors ?? []), notes: notes.length ? "\n" + notes.join("\n\n") + "\n" : "" });
     schema = REPAIR_SCHEMA;
   } else if (step === "review") {
     system = fill(p.review_system, f);
-    user = withEditorNotes(fill(p.review_user, { ...f, draft: body.draft! }), body);
+    user = withEditorNotes(fill(p.review_user, { ...f, draft: body.draft! }), body, domain);
     schema = bundle.schemas.review;
   } else {
     system = fill(p.review_system, f);
@@ -148,7 +150,11 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 /** Where the draft comes from, and the other engines' versions of the same source. */
-function editorNotes(body: TranslateRequest, pass: "diagnose" | "repair" | "review"): string[] {
+function editorNotes(body: TranslateRequest, pass: "diagnose" | "repair" | "review", domain: Domain): string[] {
+  return rawEditorNotes(body, pass).map((n) => forDomain(n, domain));
+}
+
+function rawEditorNotes(body: TranslateRequest, pass: "diagnose" | "repair" | "review"): string[] {
   const notes: string[] = [];
   if (body.draftBy && pass !== "repair") {
     notes.push(
@@ -173,8 +179,8 @@ function editorNotes(body: TranslateRequest, pass: "diagnose" | "repair" | "revi
   return notes;
 }
 
-function withEditorNotes(user: string, body: TranslateRequest): string {
-  const notes = editorNotes(body, "review");
+function withEditorNotes(user: string, body: TranslateRequest, domain: Domain): string {
+  const notes = editorNotes(body, "review", domain);
   if (!notes.length) return user;
   const at = user.lastIndexOf("\n\nReturn JSON");
   const block = "\n\n" + notes.join("\n\n");

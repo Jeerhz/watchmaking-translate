@@ -1,8 +1,16 @@
 // Browser helpers: the NDJSON step stream, a word diff and the cost estimate.
 
-import type { Lang, Src, StoreKind, StreamEvent, TranslateRequest, Usage } from "./types";
+import type { Domain, Lang, Src, StoreKind, StreamEvent, TranslateRequest, Usage } from "./types";
 
 export class AccessError extends Error {}
+
+/** The subject area of the page in use. Each page works in one domain and sets it when it
+ *  renders; every request and saved event below carries it. */
+let current: Domain = "watch";
+export function setDomain(domain: Domain): void {
+  current = domain;
+}
+export const currentDomain = (): Domain => current;
 
 export interface StepResult {
   text: string;
@@ -39,7 +47,7 @@ export function runDeepL(
  *  Returns false when the store is not configured or unreachable — callers keep a local copy. */
 export async function saveEvent(kind: StoreKind, payload: Record<string, unknown>): Promise<boolean> {
   try {
-    const res = await fetch("/api/store", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, ...payload }), keepalive: true });
+    const res = await fetch("/api/store", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, domain: current, ...payload }), keepalive: true });
     return res.ok;
   } catch {
     return false;
@@ -63,7 +71,7 @@ export interface Pruned {
 export async function pruneTerms(text: string, signal: AbortSignal, src: Src = "fr"): Promise<Pruned> {
   const none: Pruned = { drop: [], usage: null, system: "", user: "" };
   try {
-    const res = await fetch("/api/terms", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, src }), signal });
+    const res = await fetch("/api/terms", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, src, domain: current }), signal });
     if (res.status === 401) throw new AccessError("access code required");
     return res.ok ? ((await res.json()) as Pruned) : none;
   } catch (err) {
@@ -91,7 +99,7 @@ async function streamStep(path: string, req: object, on: StreamHandlers, signal:
   const res = await fetch(path, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(req),
+    body: JSON.stringify({ domain: current, ...req }),
     signal,
   });
   if (res.status === 401) throw new AccessError("access code required");

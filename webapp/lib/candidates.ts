@@ -4,6 +4,7 @@
 
 import type { SystemId, Variant } from "@/components/run";
 import { SYSTEMS } from "@/components/run";
+import { DOMAIN_INFO, type Domain } from "@/lib/types";
 
 export interface Candidate {
   id: string;
@@ -30,6 +31,10 @@ export const CANDIDATES: Candidate[] = [
 ];
 
 export const CANDIDATE_LABEL = Object.fromEntries(CANDIDATES.map((c) => [c.id, c.label])) as Record<string, string>;
+
+/** A candidate's name in a domain: the published text is the magazine's own ("gmt" is its id in every domain). */
+export const candidateLabel = (id: string, domain: Domain = "watch"): string =>
+  id === "gmt" ? `${DOMAIN_INFO[domain].published}’s published text` : (CANDIDATE_LABEL[id] ?? id);
 
 /** Each row: does the component earn its place? `with` has it, `without` does not. */
 export const COMPONENTS: { component: string; with: string; without: string }[] = [
@@ -61,6 +66,8 @@ export interface JudgedCandidate {
 }
 
 export interface Judgment {
+  /** absent in judgments saved before nautism existed (watchmaking) */
+  domain?: Domain;
   rater: string;
   sample: string | null;
   lang: "en" | "de" | "fr";
