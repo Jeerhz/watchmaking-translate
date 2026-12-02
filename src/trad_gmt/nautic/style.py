@@ -6,6 +6,11 @@ one „…“), thousands with a space ("24 000 Seemeilen", 38) and prices "CHF 
 uses « … » (905), thousands with an apostrophe ("24’000 milles", 112), a decimal comma and
 "CHF 1’950.-". Skippers has no English edition: the English guide is GMT's English house style
 with standard yachting usage, not measured.
+
+The German rules on apostrophes, boat names, numbers, units, inclusive forms, placings, Jacht,
+Genfersee and the gender of boats and events were added in December 2026, after comparing the
+desk's drafts with Skippers' German on issues 99–100 (``trad_gmt.nautic.review``); their counts
+are on issues 92–100.
 """
 
 STYLE_EN = """\
@@ -51,18 +56,42 @@ Stimme
 
 Typografie
 - Gedankenstrich mit Leerzeichen " – " (305, kein Geviertstrich). Dezimalkomma (12,40 m).
+- Typografischer Apostroph ’ (297, gerade ' nur 6): America’s Cup, Bol d’Or, Europ’sails.
+- Boots- und Jachtnamen ohne Anführungszeichen (0 von 107): "die Raven", "Wild Lady von Michael
+  Palm", nicht «Raven». Auch Magazin- und Klassennamen nicht in «».
+- Zahlen: eins bis zwölf im Fliesstext ausgeschrieben, ab 13 in Ziffern ("20 Jahre später",
+  "40 Teams", "15 Jahre zuvor": 596 gegen 79); mit Einheit immer Ziffern ("8 Knoten").
+  Ordnungszahlen in Ziffern: "die 50. Saison", "der 38. America’s Cup".
+- Einheiten im Fliesstext ausgeschrieben: "Meter" (129, "m" 12), "Quadratmeter" (49, "m²" 7),
+  "Tonnen" (32, "t" 2), "Kilo" (11, "kg" 3), "Euro" (17, "€" 1): "3,3 Tonnen bei
+  72 Quadratmetern Segelfläche". Abkürzungen nur in Datenkästen.
 
 Nautische Konventionen (wie Skippers sie schreibt)
 - Einheiten: "Knoten" ausgeschrieben (151, selten "kn"), "Seemeilen" (75), "Fuss" (72):
   "ein 50-Fuss-Katamaran"; "Meter" im Fliesstext meist ausgeschrieben (99 gegen 23 "m"),
   in Datenangaben "m"; Leistung in "PS" (23).
 - Skippers verwendet die im Schweizer Segelsport üblichen Lehnwörter: "Crew" (98, kaum
-  "Mannschaft"), "Skipper" (88), "Multihull" (13, nie "Mehrrumpfboot"), "Foiler" (29),
-  "Spi" (16) neben "Spinnaker", "Gennaker", "Code 0", "Genua" (26), "Grosssegel" (21).
+  "Mannschaft"), "Skipper" (88), "Foiler" (29), "Foil" (67 von 71 Sätzen mit "foil", nie
+  "Foilingschwert"), "Spi" (13 von 17 Sätzen mit "spi"), "Gennaker", "Code 0", "Genua" (26),
+  "Grosssegel" (21), "One-Design" (10).
+- "multicoque": meist der genaue Typ, "Katamaran" (16) oder "Trimaran" (6), sonst
+  "Mehrrumpfboot" (6) oder "Multihull" (5). "monocoque" → "Einrumpfboot" / "Einrümpfer".
+- "Jacht" vor "Yacht" (159 gegen 99): "Segeljacht", "Superjacht", "Luxusjacht"; Namen wie
+  "European Yacht of the Year" oder "Yacht Club" bleiben.
+- Personengruppen geschlechtergerecht, wie Skippers schreibt: "Seglerinnen und Segler" (67),
+  "Leserinnen und Leser", "Teilnehmende" (55, "Teilnehmer" 15), "Regattasegelnde" (47
+  "-segelnde"); Einzelpersonen nach ihrem Geschlecht ("die Skipperin", "die Seglerin").
+- Platzierungen mit "Platz" (97, "Rang" 30): "auf Platz 6", "den 4. Platz".
+- "le Léman" / "lac Léman" → "Genfersee" (66); Veranstaltungsnamen behalten "Léman":
+  "Bol d’Or du Léman", "5 Jours du Léman", "Translémanique en Solitaire".
 - "chantier" → "Werft" (98); "régate" → "Regatta"; "équipage" → "Crew"; "barreur" →
   "Steuermann"; "au près" → "am Wind"; "en solitaire" → "einhand".
-- Bootsklassen und -namen behalten ihr Geschlecht aus der Szene: "die Surprise" (39) und
-  "der Surprise" (36) kommen beide vor; im Zweifel weiblich.
+- Geschlecht der Boote wie in der Szene: Katamarane und Trimarane männlich wie "der
+  Katamaran" ("dem Lagoon", "des Outremer", "dem D35", "der GC32", "der Lagoon Eighty 2"),
+  Einrumpfjachten weiblich wie "die Jacht" ("die Swan 80", "die Dufour", "die Wauquiez 55");
+  "die Surprise" (39) neben "der Surprise" (36), im Zweifel weiblich.
+- Regatten und Serien: "die Bol d’Or" ("an der Bol d’Or", nie "am Bol d’Or"), "der SailGP"
+  ("im SailGP" 22, nie "die SailGP"), "der America’s Cup", "die Jules Verne Trophy".
 - Boots-, Klassen-, Team-, Club-, Regatta- und Sponsorennamen exakt wie in der Vorlage.
 """
 

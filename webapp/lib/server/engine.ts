@@ -172,7 +172,9 @@ function englishSide(bundle: Bundle): Side {
 export function getEngine(domain: Domain = "watch"): Engine {
   const ready = engines[domain];
   if (ready) return ready;
-  const file = path.join(process.cwd(), "data", BUNDLE_FILE[domain]);
+  // BUNDLE_NAUTIC / BUNDLE_WATCH: another bundle for a local test run (e.g. one with the review
+  // issues held out, `uv run trad-gmt nautic review`)
+  const file = process.env[`BUNDLE_${domain.toUpperCase()}`] ?? path.join(process.cwd(), "data", BUNDLE_FILE[domain]);
   const bundle = JSON.parse(gunzipSync(readFileSync(file)).toString("utf-8")) as Bundle;
   const fr = frenchSide(bundle);
   const sentences: Record<string, number> = {};

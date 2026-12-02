@@ -98,8 +98,13 @@ class Glossary:
             for lang in ("en", "de"):
                 if not row.get(lang) or "," in row[lang]:
                     continue
-                # an untranslated copy of the French is not a translation (Série limitée)
-                if row["source"] != "gmt" and term_key(row[lang]) == key:
+                # an untranslated copy of the French is not a translation (Série limitée),
+                # unless the magazine's own house term says so (GMT, or Skippers' "Foil", "Spi")
+                if (
+                    row["source"] != "gmt"
+                    and row.get("priority") != 0
+                    and term_key(row[lang]) == key
+                ):
                     continue
                 definition = row.get(f"definition_{lang}") or row.get("definition_fr")
                 target = Target(

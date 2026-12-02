@@ -28,7 +28,7 @@ from trad_gmt.mt.export import APP_DATA, english_glossary
 from trad_gmt.mt.glossary import Glossary, generic_words_from
 from trad_gmt.mt.style import GERMANY_DE
 from trad_gmt.mt.textnorm import EN_STOPWORDS, FR_STOPWORDS, generic_english
-from trad_gmt.nautic import prompts, style
+from trad_gmt.nautic import house, prompts, style
 from trad_gmt.nautic.skippers import TEST_ISSUE
 from trad_gmt.nautic.store import available, load
 from trad_gmt.text import guess_lang
@@ -60,19 +60,23 @@ class NauticExport(BaseModel):
     # sentences per pool (house = Skippers, domain = reference sources)
     max_domain: int = 40_000
     seed: int = 0
+    # Skippers issues kept out of the memory: the test issue, plus the review issues for the
+    # bundle used to compare translations with Skippers' German (``trad_gmt.nautic.review``)
+    hold_out: list[str] = [TEST_ISSUE]
 
 
 _LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"})
 
 
-def load_segments() -> pd.DataFrame:
+def load_segments(hold_out: list[str] | None = None) -> pd.DataFrame:
     rows = [s.model_dump() for name in available() for s in load(name).segments]
     df = pd.DataFrame(rows)
     for lang in ("fr", "en", "de"):
         df[lang] = df[lang].map(lambda t: t.translate(_LIGATURES) if isinstance(t, str) else t)
     # Skippers prints Swiss German: reference German (EU law, builders) is shown in that spelling
     df["de"] = df.de.map(lambda t: t.replace("ß", "ss") if isinstance(t, str) else t)
-    df["held_out"] = df.doc_id.str.startswith(f"{HOUSE}:{TEST_ISSUE}:")
+    df["issue"] = df.doc_id.map(lambda d: d.split(":")[1] if d.startswith(f"{HOUSE}:") else None)
+    df["held_out"] = df.issue.isin(hold_out or [TEST_ISSUE])
     return df
 
 
@@ -89,8 +93,12 @@ def load_terms() -> list[dict]:
             for lang in ("en", "de"):
                 if r[lang] and re.search(r"\b(?:und|and|et|oder|or|ou)\b", r[lang]):
                     r[lang] = None
+        if not house.keep(r):
+            r["de"] = None
+            if not r["en"]:
+                continue
         out.append(r)
-    return out
+    return out + house.terms()
 
 
 def _clean(t: object) -> bool:
@@ -166,10 +174,13 @@ def _prose(t: str) -> bool:
     )
 
 
-def samples(df: pd.DataFrame, n: int = 60, seed: int = 0) -> list[dict[str, str]]:
-    """Held-out Skippers passages: three to six consecutive aligned sentences, 50–220 words."""
+def samples(
+    df: pd.DataFrame, n: int = 60, seed: int = 0, issues: list[str] | None = None
+) -> list[dict[str, str]]:
+    """Skippers passages of the given issues (default: the test issue): three to six
+    consecutive aligned sentences, 50–220 words."""
     out: list[dict[str, str]] = []
-    held = df[df.held_out & df.de.notna()]
+    held = df[df.issue.isin(issues or [TEST_ISSUE]) & df.de.notna()]
     for doc, d in held.groupby("doc_id", sort=False):
         run: list[tuple[str, str]] = []
         for fr, de in [*zip(d.fr, d.de, strict=True), (None, None)]:
@@ -215,7 +226,7 @@ def glossary(terms: list[dict], french: list[str]) -> list[dict]:
 
 def export(cfg: NauticExport | None = None) -> Path:
     cfg = cfg or NauticExport()
-    df = load_segments()
+    df = load_segments(cfg.hold_out)
     terms = load_terms()
     log.info("nautic: %d segments, %d term rows, sources %s", len(df), len(terms), available())
     french = df.fr.dropna().tolist()

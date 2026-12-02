@@ -1,0 +1,51 @@
+"""Skippers house terms found by comparing the desk's German with Skippers' own.
+
+The review of December 2026 (``trad_gmt.nautic.review``: Claude's draft and DeepL on 30 passages
+of issues 99–100, the desk's memory without those issues) listed where the drafts' German
+differed from Skippers'. A difference became a house term only after it was counted in the whole
+magazine: ``n`` of ``of`` French–German sentence pairs of issues 92–100 with the French term use
+the German. They rank first in the termbase (priority 0), before the automatic Skippers usage.
+
+``WRONG`` removes equivalents from other sources that the review showed to be wrong for Skippers.
+"""
+
+from trad_gmt.mt.glossary import term_key
+from trad_gmt.schemas import TermEntry
+
+NAME = "skippers-house"
+
+# (French, German, sentences with the French term whose German uses it, sentences with the term)
+HOUSE: list[tuple[str, str, int, int]] = [
+    ("foil", "Foil", 67, 71),  # the reference texts' "Foilingschwert" never appears
+    ("spi", "Spi", 13, 17),  # "Spinnaker" 4
+    ("Coupe de l’America", "America’s Cup", 18, 19),
+    ("Trophée Jules Verne", "Jules Verne Trophy", 4, 7),  # never "Jules-Verne-Trophäe"
+    ("Mini Transat", "Mini-Transat", 16, 20),  # German text: 16 "Mini-Transat", 4 "Mini Transat"
+    ("catboat", "Catboat", 1, 1),  # Wikidata's "Catboot" never appears
+]
+
+# (French term, German equivalent) pairs to drop from every other source
+WRONG: set[tuple[tuple[str, ...], str]] = {
+    (term_key("foil"), "Foilingschwert"),
+    (term_key("catboat"), "Catboot"),
+}
+
+
+def terms() -> list[dict]:
+    return [
+        TermEntry(
+            id=f"{NAME}:{'_'.join(term_key(fr))}",
+            source="skippers",
+            source_id="_".join(term_key(fr)),
+            fr=fr,
+            de=de,
+            priority=0,
+            definition_de=f"Skippers: {n} of {of} sentences (house term)",
+        ).model_dump()
+        for fr, de, n, of in HOUSE
+    ]
+
+
+def keep(row: dict) -> bool:
+    """False for a term row whose German the review showed to be wrong for Skippers."""
+    return not (row.get("de") and (term_key(row["fr"] or ""), row["de"]) in WRONG)

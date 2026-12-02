@@ -56,8 +56,45 @@ The Skippers PDFs are read from `~/Downloads/wetransfer_skippers_2026-09-29_0712
 lands in `data/nautic/` (gitignored) and `webapp/data/bundle-nautic.json.gz`. Deploying needs the
 nautism bundle on the Hub before the push, as for watchmaking.
 
-## Not measured yet
+## Review against Skippers' German (December 2026)
 
-No quality measurement in any nautism direction. The fair first test is French → German on the
-held-out Skippers issue 101, against Skippers' own German: the Compare page loads those passages
-by default.
+`uv run trad-gmt nautic review …` translates Skippers passages with the local desk and compares
+them with what Skippers printed. The review bundle keeps issues 99–101 out of the examples, so a
+passage never finds its own published German there; the local desk reads it when started with
+`BUNDLE_NAUTIC=<path>`.
+
+```
+uv run trad-gmt nautic review bundle
+(webapp) BUNDLE_NAUTIC=$PWD/../data/nautic/review/bundle-nautic.json.gz npx next start -p 3457
+uv run trad-gmt nautic review translate                    # Claude's draft and DeepL, issues 99–100
+uv run trad-gmt nautic review analyse | report             # Claude sorts the differences
+uv run trad-gmt nautic review translate --name test101-after --issue 101 --n 40 --url http://localhost:3456
+uv run trad-gmt nautic review score --name test101-after --issue 101
+```
+
+First round, 30 passages of issues 99–100: most differences were Skippers' own free
+rewriting, which a translation should not copy. Each recurring difference was counted on issues
+92–100 before it became a rule:
+
+- termbase (`trad_gmt.nautic.house`, priority 0): foil → Foil (67 of 71 sentences; the reference
+  texts' "Foilingschwert" removed), spi → Spi (13 of 17), Coupe de l’America → America’s Cup,
+  Trophée Jules Verne → Jules Verne Trophy, Mini Transat → Mini-Transat, catboat → Catboat
+  (Wikidata's "Catboot" removed). House terms may now keep the French spelling (Skipper,
+  Cockpit, Gennaker…): 42 such Skippers terms are back in the termbase;
+- German style guide (`trad_gmt.nautic.style`): typographic apostrophe, boat names without
+  quotation marks, numbers from 13 in figures, units written out in running text (Meter,
+  Quadratmeter, Tonnen, Kilo, Euro), inclusive forms (Seglerinnen und Segler, Teilnehmende),
+  "Platz" for placings, "Jacht", Genfersee, the gender of multihulls (masculine) and monohulls
+  (feminine), "die Bol d’Or", "der SailGP". The old claim "Multihull, never Mehrrumpfboot" was
+  wrong (6 against 5) and is corrected.
+
+DeepL's own drafts also print Swiss-German conventions Skippers does not use (12.40 m with a
+point, 20’000, «Boat names»); in the default system the Claude editor corrects them from the
+style guide.
+
+## Measured so far
+
+French → German on 26 passages of the held-out issue 101, chrF against Skippers' German, before
+the review's fixes: Claude's draft 56.0, DeepL alone 55.1. The same run after the fixes is still
+to do (`test101-after` above). chrF rewards closeness to one translation, and Skippers rewrites
+freely: the editorial team's ratings on the Compare page remain the real test.

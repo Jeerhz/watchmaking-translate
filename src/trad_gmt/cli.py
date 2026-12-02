@@ -1,5 +1,6 @@
 """Command line entry point: ``uv run trad-gmt --help``."""
 
+import json
 import logging
 import sys
 from collections.abc import Callable
@@ -244,6 +245,32 @@ def nautic_reference_terms(
         typer.echo(reference_terms.collect())
     else:
         raise typer.BadParameter("submit or collect")
+
+
+@nautic_app.command("review")
+def nautic_review(
+    action: str = typer.Argument(..., help="bundle | translate | score | analyse | report"),
+    name: str = typer.Option("review", help="Run name (files in data/nautic/review/)"),
+    issues: list[str] = typer.Option(None, "--issue", help="Skippers issues (default: 99, 100)"),
+    n: int = typer.Option(60, help="Passages"),
+    url: str = typer.Option("http://localhost:3457", help="The local desk"),
+) -> None:
+    """Compare the desk's German with Skippers' own and list the systematic differences."""
+    from trad_gmt.nautic import review
+
+    cfg = review.ReviewConfig(name=name, n=n, url=url, **({"issues": issues} if issues else {}))
+    if action == "bundle":
+        typer.echo(review.bundle())
+    elif action == "translate":
+        typer.echo(review.translate(cfg))
+    elif action == "score":
+        typer.echo(json.dumps(review.score(cfg)))
+    elif action == "analyse":
+        typer.echo(review.analyse(cfg))
+    elif action == "report":
+        typer.echo(review.report(cfg))
+    else:
+        raise typer.BadParameter("bundle, translate, score, analyse or report")
 
 
 @nautic_app.command("export")
