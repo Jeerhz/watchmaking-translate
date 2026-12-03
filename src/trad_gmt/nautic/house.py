@@ -22,6 +22,7 @@ HOUSE: list[tuple[str, str, int, int]] = [
     ("Trophée Jules Verne", "Jules Verne Trophy", 4, 7),  # never "Jules-Verne-Trophäe"
     ("Mini Transat", "Mini-Transat", 16, 20),  # German text: 16 "Mini-Transat", 4 "Mini Transat"
     ("catboat", "Catboat", 1, 1),  # Wikidata's "Catboot" never appears
+    ("mers du Sud", "Südpolarmeer", 3, 3),  # the desk wrote "Südmeere" (second review)
 ]
 
 # (French term, German equivalent) pairs to drop from every other source

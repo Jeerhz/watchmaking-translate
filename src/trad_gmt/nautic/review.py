@@ -47,6 +47,8 @@ class ReviewConfig(BaseModel):
     url: str = "http://localhost:3457"
     effort: str = "high"
     workers: int = 4
+    # the full desk systems (draft + editor) rather than the two raw drafts
+    full: bool = False
 
     @property
     def runs(self) -> Path:
@@ -104,18 +106,87 @@ def _one(client: httpx.Client, p: dict, cfg: ReviewConfig) -> dict:
     }
 
 
+def apply_edits(draft: str, edits: list[dict]) -> tuple[str, list[dict]]:
+    """The desk's ``applyEdits`` (components/run.ts) without its QA veto: each edit replaces a
+    span that occurs exactly once and keeps the paragraph structure."""
+    text = draft
+    out = []
+    for e in edits:
+        n = text.count(e["before"]) if e["before"] else 0
+        ok = n == 1 and e["before"] != e["after"] and ("\n" in e["before"]) == ("\n" in e["after"])
+        if ok:
+            text = text.replace(e["before"], e["after"], 1)
+        out.append({**e, "applied": ok})
+    return text, out
+
+
+def _editor(
+    client: httpx.Client, base: dict, draft: str, draft_by: str | None
+) -> tuple[str, dict, dict]:
+    """The desk's editor: diagnose the draft, then repair the diagnosed spans (no QA flags)."""
+    origin = {"draftBy": draft_by} if draft_by else {}
+    text, du = _stream(
+        client,
+        "/api/translate",
+        {**base, "step": "diagnose", "draft": draft, "issues": [], **origin},
+    )
+    errors = [e for e in json.loads(text)["errors"] if e["span"].strip()]
+    usage = {"diagnose": du}
+    final, edits = draft, []
+    if errors:
+        text, ru = _stream(
+            client,
+            "/api/translate",
+            {**base, "step": "repair", "draft": draft, "errors": errors, **origin},
+        )
+        final, edits = apply_edits(draft, json.loads(text)["edits"])
+        usage["repair"] = ru
+    return final, {"errors": errors, "edits": edits}, usage
+
+
+def _one_full(client: httpx.Client, p: dict, cfg: ReviewConfig) -> dict:
+    """Both default desk systems: Claude draft + editor, and DeepL + editor."""
+    base = {"domain": "nautic", "src": "fr", "lang": "de", "source": p["fr"], "swiss": True}
+    pruned = client.post(
+        "/api/terms", json={"text": p["fr"], "src": "fr", "domain": "nautic"}, timeout=300
+    ).json()
+    base |= {"effort": cfg.effort, "dropTerms": [d["key"] for d in pruned.get("drop", [])]}
+    draft, cu = _stream(client, "/api/translate", {**base, "step": "draft"})
+    deepl, _ = _stream(client, "/api/deepl", base)
+    claude, ce, cus = _editor(client, base, draft, None)
+    deepl_claude, de, dus = _editor(client, base, deepl, "DeepL")
+    return {
+        "id": p["id"],
+        "title": p["title"],
+        "fr": p["fr"],
+        "skippers": p["de"],
+        "claude_draft": draft,
+        "claude": claude,
+        "deepl": deepl,
+        "deepl_claude": deepl_claude,
+        "editor": {"claude": ce, "deepl_claude": de},
+        "usage": {
+            "prune": pruned.get("usage"),
+            "draft": cu,
+            **{f"claude.{k}": v for k, v in cus.items()},
+            **{f"deepl_claude.{k}": v for k, v in dus.items()},
+        },
+    }
+
+
 def translate(cfg: ReviewConfig) -> Path:
     passages = samples(load_segments(), n=cfg.n, issues=cfg.issues)
     done = {r["id"] for r in _read(cfg.runs)}
     todo = [p for p in passages if p["id"] not in done]
     log.info("%d passages, %d to translate", len(passages), len(todo))
     cfg.runs.parent.mkdir(parents=True, exist_ok=True)
+    one = _one_full if cfg.full else _one
     with (
         httpx.Client(base_url=cfg.url) as client,
         ThreadPoolExecutor(cfg.workers) as pool,
         cfg.runs.open("a", encoding="utf-8") as out,
     ):
-        futures = [pool.submit(_one, client, p, cfg) for p in todo]
+        futures = [pool.submit(one, client, p, cfg) for p in todo]
         for i, f in enumerate(futures):
             try:
                 out.write(json.dumps(f.result(), ensure_ascii=False) + "\n")
@@ -142,8 +213,9 @@ def score(cfg: ReviewConfig) -> dict:
     runs = _read(cfg.runs)
     refs = [[r["skippers"] for r in runs]]
     out: dict = {"passages": len(runs), "claude_usd": round(usd(runs), 2)}
-    for s in SYSTEMS:
-        out[s] = round(CHRF().corpus_score([r[s] for r in runs], refs).score, 1)
+    for s in ("claude_draft", "claude", "deepl", "deepl_claude"):
+        if runs and s in runs[0]:
+            out[s] = round(CHRF().corpus_score([r[s] for r in runs], refs).score, 1)
     return out
 
 

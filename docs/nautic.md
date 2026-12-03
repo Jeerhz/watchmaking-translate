@@ -92,9 +92,33 @@ DeepL's own drafts also print Swiss-German conventions Skippers does not use (12
 point, 20’000, «Boat names»); in the default system the Claude editor corrects them from the
 style guide.
 
+Second round, the full desk systems (`--full`: Claude draft + editor, DeepL + editor, effort
+high, without the desk's QA flags and QA veto) on 12 passages of issues 99–100, then 10 held-out
+passages of issue 101 before and after (≈ $7.60 in all):
+
+```
+uv run trad-gmt nautic review translate --full --name full-a --n 12
+uv run trad-gmt nautic review translate --full --name full-101-before --issue 101 --n 10
+```
+
+- the editor barely touches Claude's own drafts (0–1 edits a passage) and makes many useful
+  ones on DeepL's (typography, boat names, gender, inclusive forms, calques): DeepL 56.8 →
+  DeepL + editor 58.8 on the tuning passages;
+- added: "mers du Sud" → Südpolarmeer (house term, 3 of 3); voice rules (French imagery and
+  set phrases rendered as a German journalist would, the French historic present told in the
+  Präteritum as Skippers does); "Romandie" (10, Westschweiz 6); the IMOCA is feminine, boat and
+  class ("auf einer IMOCA", "die IMOCA-Klasse");
+- every targeted change showed up in the outputs. chrF did not move beyond noise (tuning:
+  Claude + editor 59.1 → 59.0, DeepL + editor 58.8 → 58.8; issue 101: 57.2 → 58.1 and 57.6 →
+  56.8, with DeepL alone itself moving 0.2–0.4 between identical runs);
+- checked and rejected: "der Final" (Skippers writes "Finale", 17 to 0), race marks as "Boje",
+  SailGP "Events", storm names in «». A first IMOCA rule ("der IMOCA", from a count that mixed
+  in the dative "der IMOCA-Klasse") was wrong: the held-out passages caught it.
+
 ## Measured so far
 
 French → German on 26 passages of the held-out issue 101, chrF against Skippers' German, before
-the review's fixes: Claude's draft 56.0, DeepL alone 55.1. The same run after the fixes is still
-to do (`test101-after` above). chrF rewards closeness to one translation, and Skippers rewrites
-freely: the editorial team's ratings on the Compare page remain the real test.
+the first round's fixes: Claude's draft 56.0, DeepL alone 55.1. Full systems on 10 passages of
+issue 101 after both rounds: Claude + editor 58.1, DeepL + editor 56.8. chrF rewards closeness
+to one translation, and Skippers rewrites freely: the editorial team's ratings on the Compare
+page remain the real test.

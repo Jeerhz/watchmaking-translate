@@ -10,7 +10,8 @@ with standard yachting usage, not measured.
 The German rules on apostrophes, boat names, numbers, units, inclusive forms, placings, Jacht,
 Genfersee and the gender of boats and events were added in December 2026, after comparing the
 desk's drafts with Skippers' German on issues 99–100 (``trad_gmt.nautic.review``); their counts
-are on issues 92–100.
+are on issues 92–100. A second review of the full systems (draft + editor) added the voice rules
+on French imagery and the historic present, "Romandie" and the IMOCA (feminine, boat and class).
 """
 
 STYLE_EN = """\
@@ -53,6 +54,15 @@ Stimme
   Nominalstil vermeiden, aber keine Information weglassen.
 - Register der Vorlage beibehalten: Regattaberichte lebendig, Bootstests technisch,
   Datenkästen knapp und als Liste ("Länge: 12,40 m; Breite: 4,10 m").
+- Deutschen Journalismus schreiben, kein übersetztes Französisch: lange französische Sätze
+  teilen; französische Bilder und Floskeln so wiedergeben, wie ein deutschsprachiger Journalist
+  es sagen würde ("un capital solide pour la suite" → "ein starkes Fundament für die Zukunft",
+  nicht "ein solides Kapital"; "au-delà du résultat brut" → "wichtiger als das Ergebnis
+  selbst", nicht "über das nackte Ergebnis hinaus"). Jede Information bleibt erhalten.
+- Französisches historisches Präsens (Rückblicke, Porträts, Chroniken) im Präteritum
+  erzählen, wie Skippers: "Alex Schneiter devient ingénieur" → "Alex Schneiter wurde
+  Ingenieur"; "Tudor Team Alinghi décide de repartir de zéro" → "entschied sich, von null
+  anzufangen". Zitate und Gegenwärtiges bleiben im Präsens.
 
 Typografie
 - Gedankenstrich mit Leerzeichen " – " (305, kein Geviertstrich). Dezimalkomma (12,40 m).
@@ -84,12 +94,15 @@ Nautische Konventionen (wie Skippers sie schreibt)
 - Platzierungen mit "Platz" (97, "Rang" 30): "auf Platz 6", "den 4. Platz".
 - "le Léman" / "lac Léman" → "Genfersee" (66); Veranstaltungsnamen behalten "Léman":
   "Bol d’Or du Léman", "5 Jours du Léman", "Translémanique en Solitaire".
+- "Suisse romande" → meist "Romandie" (10, "Westschweiz" 6).
 - "chantier" → "Werft" (98); "régate" → "Regatta"; "équipage" → "Crew"; "barreur" →
   "Steuermann"; "au près" → "am Wind"; "en solitaire" → "einhand".
 - Geschlecht der Boote wie in der Szene: Katamarane und Trimarane männlich wie "der
   Katamaran" ("dem Lagoon", "des Outremer", "dem D35", "der GC32", "der Lagoon Eighty 2"),
   Einrumpfjachten weiblich wie "die Jacht" ("die Swan 80", "die Dufour", "die Wauquiez 55");
-  "die Surprise" (39) neben "der Surprise" (36), im Zweifel weiblich.
+  "die Surprise" (39) neben "der Surprise" (36), im Zweifel weiblich. Auch die IMOCA ist
+  weiblich, als Boot und als Klasse: "auf einer IMOCA", "die IMOCA Mirabaud", "die
+  IMOCA-Klasse", "in der IMOCA-Klasse".
 - Regatten und Serien: "die Bol d’Or" ("an der Bol d’Or", nie "am Bol d’Or"), "der SailGP"
   ("im SailGP" 22, nie "die SailGP"), "der America’s Cup", "die Jules Verne Trophy".
 - Boots-, Klassen-, Team-, Club-, Regatta- und Sponsorennamen exakt wie in der Vorlage.

@@ -103,7 +103,9 @@ def translate(
     effort: str = typer.Option("xhigh", help="Claude effort: low|medium|high|xhigh|max"),
     model: str = typer.Option("claude-opus-5-5", help="Claude model id"),
     review: bool = typer.Option(True, help="Run the editor review pass"),
-    swiss: bool = typer.Option(True, help="German: Swiss orthography as GMT prints it (ss, «»); --no-swiss for Germany"),
+    swiss: bool = typer.Option(
+        True, help="German: Swiss orthography as GMT prints it (ss, «»); --no-swiss for Germany"
+    ),
     details: Path = typer.Option(None, help="Write glossary/examples/changes JSON here"),
 ) -> None:
     """Translate French watchmaking copy into English or German in GMT house style."""
@@ -196,9 +198,7 @@ app.add_typer(nautic_app, name="nautic")
 def _nautic_collectors() -> dict[str, Callable[[], SourceOutput]]:
     from trad_gmt.nautic import builders, casebook, eulaw, fedlex, skippers, wikidata
 
-    return {
-        m.NAME: m.collect for m in (skippers, wikidata, fedlex, eulaw, casebook, builders)
-    }
+    return {m.NAME: m.collect for m in (skippers, wikidata, fedlex, eulaw, casebook, builders)}
 
 
 @nautic_app.command("collect")
@@ -219,7 +219,9 @@ def nautic_collect(
 
 @nautic_app.command("terms")
 def nautic_terms(
-    action: str = typer.Argument(..., help="submit (send the batch) or collect (wait, attest, save)"),
+    action: str = typer.Argument(
+        ..., help="submit (send the batch) or collect (wait, attest, save)"
+    ),
 ) -> None:
     """Skippers usage: French → German terms from the magazine's own pairs (Claude batch)."""
     from trad_gmt.nautic import terms
@@ -234,7 +236,9 @@ def nautic_terms(
 
 @nautic_app.command("reference-terms")
 def nautic_reference_terms(
-    action: str = typer.Argument(..., help="submit (send the batch) or collect (wait, attest, save)"),
+    action: str = typer.Argument(
+        ..., help="submit (send the batch) or collect (wait, attest, save)"
+    ),
 ) -> None:
     """Reference usage: French → English / German terms from the reference sources' pairs."""
     from trad_gmt.nautic import reference_terms
@@ -254,11 +258,15 @@ def nautic_review(
     issues: list[str] = typer.Option(None, "--issue", help="Skippers issues (default: 99, 100)"),
     n: int = typer.Option(60, help="Passages"),
     url: str = typer.Option("http://localhost:3457", help="The local desk"),
+    full: bool = typer.Option(False, help="Full desk systems (draft + editor), not raw drafts"),
+    effort: str = typer.Option("high", help="Claude effort for the desk calls"),
 ) -> None:
     """Compare the desk's German with Skippers' own and list the systematic differences."""
     from trad_gmt.nautic import review
 
-    cfg = review.ReviewConfig(name=name, n=n, url=url, **({"issues": issues} if issues else {}))
+    cfg = review.ReviewConfig(
+        name=name, n=n, url=url, full=full, effort=effort, **({"issues": issues} if issues else {})
+    )
     if action == "bundle":
         typer.echo(review.bundle())
     elif action == "translate":
@@ -275,7 +283,9 @@ def nautic_review(
 
 @nautic_app.command("export")
 def nautic_export(
-    push_bundle: bool = typer.Option(False, "--push", help="Upload the bundle to the private Hub dataset"),
+    push_bundle: bool = typer.Option(
+        False, "--push", help="Upload the bundle to the private Hub dataset"
+    ),
 ) -> None:
     """Write webapp/data/bundle-nautic.json.gz from data/nautic/."""
     from trad_gmt.nautic.export import export
