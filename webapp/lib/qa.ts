@@ -226,11 +226,16 @@ export function runQA(source: string, output: string, lang: Lang, terms: TermHit
     const m = output.match(re);
     if (m) checks.push({ kind: "typography", severity: "warn", message: label, flag: `Typography: ${label} (found “${m[0].trim()}”).` });
   }
+  const nautic = currentDomain() === "nautic";
   if (lang === "de" && swiss && output.includes("ß")) {
-    checks.push({ kind: "typography", severity: "warn", message: "ß im Schweizer Text", flag: "Typography: Swiss German spelling was requested but the text contains ß." });
+    checks.push(
+      nautic
+        ? { kind: "typography", severity: "warn", message: `ß — ${house}-Hausstil ss`, flag: `Typography: ${house} prints ss, never ß.` }
+        : { kind: "typography", severity: "warn", message: "ß im Schweizer Text", flag: "Typography: Swiss German spelling was requested but the text contains ß." },
+    );
   }
   if (lang === "de" && swiss && /[„“]/.test(output)) {
-    checks.push({ kind: "typography", severity: "warn", message: `„…“ — ${house}-Hausstil «…»`, flag: `Typography: ${house}'s Swiss German uses «…» quotes, not „…“.` });
+    checks.push({ kind: "typography", severity: "warn", message: `„…“ — ${house}-Hausstil «…»`, flag: `Typography: ${house}'s ${nautic ? "" : "Swiss "}German uses «…» quotes, not „…“.` });
   }
   if (lang === "de" && !swiss && /[«»]/.test(output)) {
     checks.push({ kind: "typography", severity: "warn", message: "« » im Text für Deutschland — „…“", flag: "Typography: German for Germany uses „…“ quotes, not « »." });

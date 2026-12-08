@@ -6,6 +6,7 @@
 // missing from a translation.
 
 import { useMemo } from "react";
+import { currentDomain } from "@/lib/client";
 import { enforced, termUsage, type TermUse } from "@/lib/qa";
 import { splitParagraphs } from "@/lib/textnorm";
 import { TARGETS, langLabel, type Lang, type Src, type TermHit } from "@/lib/types";
@@ -24,7 +25,7 @@ export default function AlignedGrid(props: {
 }) {
   const { source, terms, runs, editing, src } = props;
   const LANGS = TARGETS[src];
-  const title = (l: Lang) => langLabel(l, props.swiss ?? true);
+  const title = (l: Lang) => langLabel(l, props.swiss ?? true, currentDomain());
   const srcParas = useMemo(() => splitParagraphs(source), [source]);
   const srcOffs = useMemo(() => paragraphOffsets(source, srcParas), [source, srcParas]);
 

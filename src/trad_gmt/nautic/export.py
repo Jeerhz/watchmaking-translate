@@ -26,7 +26,6 @@ from pydantic import BaseModel
 
 from trad_gmt.mt.export import APP_DATA, english_glossary
 from trad_gmt.mt.glossary import Glossary, generic_words_from
-from trad_gmt.mt.style import GERMANY_DE
 from trad_gmt.mt.textnorm import EN_STOPWORDS, FR_STOPWORDS, generic_english
 from trad_gmt.nautic import house, prompts, style
 from trad_gmt.nautic.skippers import TEST_ISSUE
@@ -73,7 +72,7 @@ def load_segments(hold_out: list[str] | None = None) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     for lang in ("fr", "en", "de"):
         df[lang] = df[lang].map(lambda t: t.translate(_LIGATURES) if isinstance(t, str) else t)
-    # Skippers prints Swiss German: reference German (EU law, builders) is shown in that spelling
+    # Skippers prints ss, never ß: reference German (EU law, builders) is shown in that spelling
     df["de"] = df.de.map(lambda t: t.replace("ß", "ss") if isinstance(t, str) else t)
     df["issue"] = df.doc_id.map(lambda d: d.split(":")[1] if d.startswith(f"{HOUSE}:") else None)
     df["held_out"] = df.issue.isin(hold_out or [TEST_ISSUE])
@@ -245,8 +244,9 @@ def export(cfg: NauticExport | None = None) -> Path:
         },
         "schemas": {"review": prompts.REVIEW_SCHEMA, "fix": prompts.FIX_SCHEMA},
         "style": {"en": style.STYLE_EN, "de": style.STYLE_DE},
-        "swiss_de": style.SWISS_DE,
-        "germany_de": GERMANY_DE,
+        # one German for nautism, whatever the client asks: Skippers' own
+        "swiss_de": style.SKIPPERS_DE,
+        "germany_de": style.SKIPPERS_DE,
         "style_from_en": {"fr": style.STYLE_FR, "de": style.STYLE_DE_FROM_EN},
         "per_sentence": {"en": {"domain": 3}, "de": {"style": 2, "domain": 1}},
         "per_sentence_en": {"fr": {"domain": 3}, "de": {"domain": 3}},

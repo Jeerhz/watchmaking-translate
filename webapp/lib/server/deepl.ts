@@ -54,6 +54,23 @@ export interface DeepLRequest {
 
 const TARGET_CODE = (lang: Lang, swiss: boolean): string => (lang === "en" ? "EN-GB" : lang === "fr" ? "FR" : swiss ? "DE-CH" : "DE-DE");
 
+/** Skippers' German is standard German vocabulary in Swiss-style spelling: ss, «…» quotes,
+ *  thousands with a space from five digits (24 000, but 1950). DeepL's DE-CH variant adds Swiss
+ *  number formats Skippers never prints (1.60 m, 20’000), so nautism asks for DE-DE and converts
+ *  its spelling here (same chrF on 30 Skippers passages, no decimal points left). */
+export function skippersSpelling(text: string): string {
+  return text
+    .replace(/ß/g, "ss")
+    .replace(/„/g, "«")
+    .replace(/“/g, "»")
+    .replace(/‚/g, "‹")
+    .replace(/‘/g, "›")
+    .replace(/(?<![\d.,’'])\d{1,3}(?:[.’']\d{3})+(?![\d.,’']*\d)/g, (m) => {
+      const d = m.replace(/[.’']/g, "");
+      return d.length < 5 ? d : d.replace(/\B(?=(\d{3})+$)/g, " ");
+    });
+}
+
 /** English source: the GMT glossary and style list exist for French → English / German only, so
  *  DeepL gets what was measured to matter most there, the surrounding paragraphs as context, plus
  *  the termbase's French equivalents as one-term instructions. German gets context only, as for
@@ -65,10 +82,12 @@ function buildFromEnglish(source: string, lang: Lang, swiss: boolean, context: s
 
 /** Nautism: no DeepL glossary or style list exists for Skippers yet, so DeepL gets the
  *  surrounding paragraphs and up to five term instructions from the nautical termbase, in
- *  every direction. Not measured. */
-function buildNautic(source: string, lang: Lang, swiss: boolean, context: string | null, src: Src): DeepLRequest {
-  const soft = softInstructions(source, lang, swiss, 5, src, "nautic");
-  return plain(source, src === "en" ? "EN" : "FR", lang, swiss, context, soft);
+ *  every direction. German is Skippers' German whatever the client asks (no Swiss option). */
+function buildNautic(source: string, lang: Lang, context: string | null, src: Src): DeepLRequest {
+  // German: standard German (DE-DE), converted to Skippers' spelling afterwards; term
+  // instructions already in that spelling
+  const soft = softInstructions(source, lang, true, 5, src, "nautic");
+  return plain(source, src === "en" ? "EN" : "FR", lang, false, context, soft);
 }
 
 function plain(source: string, from: string, lang: Lang, swiss: boolean, context: string | null, soft: string[]): DeepLRequest {
@@ -87,7 +106,7 @@ function plain(source: string, from: string, lang: Lang, swiss: boolean, context
 }
 
 export function buildRequest(source: string, lang: Lang, swiss: boolean, context: string | null, src: Src = "fr", domain: Domain = "watch"): DeepLRequest {
-  if (domain === "nautic") return buildNautic(source, lang, swiss, context, src);
+  if (domain === "nautic") return buildNautic(source, lang, context, src);
   if (src === "en") return buildFromEnglish(source, lang, swiss, context);
   const soft = lang === "en" ? softInstructions(source, lang, swiss) : [];
   const body: Record<string, unknown> = {

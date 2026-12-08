@@ -104,9 +104,14 @@ export function renderExamples(examples: Example[], lang: Lang, src: Src = "fr",
     .join("\n\n");
 }
 
-const VARIETY: Record<Lang, (swiss: boolean) => string> = {
+const VARIETY: Record<Lang, (swiss: boolean, domain: Domain) => string> = {
   en: () => "Write British English.\n",
-  de: (swiss) => (swiss ? "Write Swiss Standard German (ss, never ß).\n" : "Write German as used in Germany.\n"),
+  de: (swiss, domain) =>
+    domain === "nautic"
+      ? "Write standard German in Skippers' spelling (ss, never ß; «…» quotes).\n"
+      : swiss
+        ? "Write Swiss Standard German (ss, never ß).\n"
+        : "Write German as used in Germany.\n",
   fr: () => "Write French as published in French-speaking Switzerland.\n",
 };
 
@@ -152,7 +157,7 @@ export function fields(
   return {
     target: lang,
     target_name: LANG_NAME[lang],
-    style_guide: off.includes("style") ? VARIETY[lang](swiss) : style,
+    style_guide: off.includes("style") ? VARIETY[lang](swiss, domain) : style,
     glossary: renderGlossary(off.includes("termbase") ? [] : hits, lang, { ...SOURCE_LABEL, ...bundle.source_labels }),
     examples: renderExamples(off.includes("examples") ? [] : examples, lang, src, domain),
     context: renderContext(ctx, lang, src),

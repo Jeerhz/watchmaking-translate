@@ -1,7 +1,7 @@
 # Nautism: translation system for Skippers
 
 Skippers is GMT Publishing's Swiss sailing and yachting magazine. The desk translates its copy
-from French or English into French, English and German (Swiss or Germany spelling). It is the
+from French or English into French, English and German (Skippers' German, no variety option). It is the
 watchmaking system with nautical data: same retrieval, prompts, editor, checks and pages,
 chosen on the desk's first page.
 
@@ -34,8 +34,11 @@ commercial use).
   side, checked against the English–French and English–German pairs.
 - **Examples.** French → German: two Skippers pairs and one reference pair per sentence. Every
   other direction: three reference pairs (no Skippers English exists).
-- **Style guides.** German and French measured on Skippers: Swiss German (14 ß against 5,063 ss),
-  «…», "Knoten", "Seemeilen", "Fuss", "Crew", "Multihull", "Werft"; French « … », 24’000 with an
+- **Style guides.** German and French measured on Skippers. Skippers' German is standard German,
+  not Swiss German ("Finale", "innerhalb", "Veranstaltung", "Platz"), with a few expressions
+  usual in Switzerland ("eindrücklich", "lancieren", "an der Regatta"), in Swiss-style spelling
+  (14 ß against 5,063 ss, «…», 24 000): `SKIPPERS_DE` is the desk's only German for nautism,
+  and the Swiss spelling option is hidden on the nautism pages. "Knoten", "Seemeilen", "Fuss", "Crew", "Multihull", "Werft"; French « … », 24’000 with an
   apostrophe, "nœuds", "milles", "pieds", "spi", "grand-voile". English: GMT's English rules
   plus yachting usage.
 - **DeepL.** No glossary or style list for Skippers yet: the surrounding paragraphs and up to five
@@ -88,9 +91,11 @@ rewriting, which a translation should not copy. Each recurring difference was co
   (feminine), "die Bol d’Or", "der SailGP". The old claim "Multihull, never Mehrrumpfboot" was
   wrong (6 against 5) and is corrected.
 
-DeepL's own drafts also print Swiss-German conventions Skippers does not use (12.40 m with a
+DeepL's own drafts also printed Swiss-German conventions Skippers does not use (12.40 m with a
 point, 20’000, «Boat names»); in the default system the Claude editor corrects them from the
-style guide.
+style guide. Since December 2026 nautism asks DeepL for standard German (DE-DE) and converts its
+spelling to Skippers' (ss, «…», 24 000, 1950): same chrF as DE-CH on the 30 review passages
+(57.3 against 57.2), and no decimal points left.
 
 Second round, the full desk systems (`--full`: Claude draft + editor, DeepL + editor, effort
 high, without the desk's QA flags and QA veto) on 12 passages of issues 99–100, then 10 held-out

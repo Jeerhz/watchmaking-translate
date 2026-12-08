@@ -1,8 +1,11 @@
 """House style for nautism (Skippers): German and French measured on the magazine's own editions.
 
 Counts in brackets are occurrences in Skippers issues 92–101 (8,085 aligned French–German
-sentence pairs). Skippers prints Swiss German: 14 ß against 5,063 "ss" words, «…» quotes (936,
-one „…“), thousands with a space ("24 000 Seemeilen", 38) and prices "CHF 1950.–"; its French
+sentence pairs). Skippers' German is standard German, not Swiss German, with a few expressions
+usual in Switzerland ("eindrücklich", "lancieren", "an der Regatta"), printed in Swiss-style
+spelling: 14 ß against 5,063 "ss" words, «…» quotes (936, one „…“), thousands with a space
+("24 000 Seemeilen", 38) and prices "CHF 1950.–". The desk has no Swiss / Germany option for
+nautism: ``SKIPPERS_DE`` is its only German. Its French
 uses « … » (905), thousands with an apostrophe ("24’000 milles", 112), a decimal comma and
 "CHF 1’950.-". Skippers has no English edition: the English guide is GMT's English house style
 with standard yachting usage, not measured.
@@ -108,12 +111,23 @@ Nautische Konventionen (wie Skippers sie schreibt)
 - Boots-, Klassen-, Team-, Club-, Regatta- und Sponsorennamen exakt wie in der Vorlage.
 """
 
-# Skippers' own German (default); the Germany variant is for clients who ask for it.
-SWISS_DE = """
-Rechtschreibung (Skippers-Hausstil: Schweizer Deutsch)
-- Kein ß, immer ss (gross, schliesslich, Grosssegel, ausserdem).
-- Anführungszeichen «…» (innen ‹…›).
-- Tausender mit Leerzeichen: 24 000 Seemeilen; vierstellige Zahlen ohne: 1950.
+# Skippers' German, the only German of the nautism desk (no Swiss / Germany option): its
+# translators write standard German, with a few expressions usual in Switzerland, in the
+# magazine's Swiss-style spelling.
+SKIPPERS_DE = """
+Sprache (Skippers-Deutsch, gemessen an den deutschen Ausgaben)
+- Standarddeutsch, kein Schweizerdeutsch: "Finale" (35, "der Final" 3), "innerhalb" (16, nie
+  "innert"), "Veranstaltung" (31) neben "Anlass" (19), "Platz" (110) vor "Rang" (36),
+  "Millionen" ausgeschrieben (18, nie "Mio."). Keine Helvetismen wie "Velo", "parkieren",
+  "innert", "allfällig", "Natel", "zügeln".
+- Einige in der Schweiz übliche Ausdrücke gehören trotzdem zu Skippers: "eindrücklich" (23,
+  "beeindruckend" 15), "lancieren" (29), "an der" bei Veranstaltungen ("an der Bol d’Or", "an
+  der Regatta": 25, "bei der" 1), "Occasion" für Gebrauchtboote (5), Preise in Franken.
+
+Rechtschreibung (wie Skippers druckt)
+- Kein ß, immer ss (gross 576, groß 4; schliesslich, Grosssegel, ausserdem).
+- Anführungszeichen «…» (936, „…“ 1; innen ‹…›).
+- Tausender mit Leerzeichen: 24 000 Seemeilen; vierstellige Zahlen ohne: 1950. Dezimalkomma.
   Preise "CHF 1950.–", "CHF 16 800.–".
 """
 

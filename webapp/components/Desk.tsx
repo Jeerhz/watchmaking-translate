@@ -90,7 +90,9 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
   const [analysing, setAnalysing] = useState(false);
   const [preset, setPreset] = useState<Preset>("publication");
   const [system, setSystem] = useState<SystemId>("deepl-claude"); // DeepL drafts, Claude edits; Claude alone when DeepL is not set up
-  const [swiss, setSwiss] = useState(true); // GMT and Skippers print Swiss German
+  const [swissChoice, setSwiss] = useState(true); // GMT prints Swiss German
+  // nautism: no option, always Skippers' own German (its spelling: ss, «…»)
+  const swiss = domain === "nautic" || swissChoice;
   const [runs, setRuns] = useState<Record<Lang, LangRun>>(perLang(() => emptyRun()));
   const [editing, setEditing] = useState<Record<Lang, boolean>>(perLang(() => false));
   const [have, setHave] = useState<{ deepl: boolean; open: boolean }>({ deepl: false, open: false });
@@ -264,7 +266,7 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
   const progress = pruning
     ? `Reading the text: checking which of ${info.published}’s terms apply…`
     : langs
-        .map((l) => `${langLabel(l, swiss)}: ${runs[l].status === "running" ? runs[l].liveLabel || "starting" : runs[l].status === "done" ? "ready" : runs[l].status === "idle" ? "waiting" : "stopped"}`)
+        .map((l) => `${langLabel(l, swiss, domain)}: ${runs[l].status === "running" ? runs[l].liveLabel || "starting" : runs[l].status === "done" ? "ready" : runs[l].status === "idle" ? "waiting" : "stopped"}`)
         .join(" · ");
   const memSize = stats ? Object.values(stats.sentences).reduce((x, y) => x + y, 0) : 0;
 
@@ -286,7 +288,7 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
               ))}
             </div>
             <span className="muted small">
-              into {langLabel(first, swiss)} and {langLabel(second, swiss)}
+              into {langLabel(first, swiss, domain)} and {langLabel(second, swiss, domain)}
             </span>
           </div>
           <span className="muted small">{analysis ? `${analysis.words} words` : ""}</span>
@@ -349,14 +351,16 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
                   </option>
                 ))}
               </select>
-              <label className="check">
-                <input type="checkbox" checked={swiss} onChange={(e) => setSwiss(e.target.checked)} disabled={running} /> Swiss spelling for German (ss, «»)
-              </label>
+              {domain === "watch" && (
+                <label className="check">
+                  <input type="checkbox" checked={swiss} onChange={(e) => setSwiss(e.target.checked)} disabled={running} /> Swiss spelling for German (ss, «»)
+                </label>
+              )}
             </div>
             <p className="muted small" style={{ margin: 0 }}>
               {SYSTEMS.find((s) => s.id === system)?.help}.
               {domain === "watch" && src === "en" && " From English, the termbase is read from its English side and DeepL runs without the GMT glossary; this direction has not been measured yet."}
-              {domain === "nautic" && " Nautism: DeepL gets term instructions from the nautical termbase and the surrounding paragraphs; Skippers’ own translations exist for French → German only. Not measured yet."}
+              {domain === "nautic" && " Nautism: German is Skippers’ German (standard German in the magazine’s spelling: ss, «…»). DeepL gets term instructions from the nautical termbase and the surrounding paragraphs; Skippers’ own translations exist for French → German only."}
             </p>
             <div className="row" style={{ gap: "6px 16px" }}>
               <span className="label" style={{ minWidth: 190 }}>

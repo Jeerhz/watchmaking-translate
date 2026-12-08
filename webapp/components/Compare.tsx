@@ -63,7 +63,9 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
   const [langs, setLangs] = useState<Record<Lang, boolean>>(perLang(() => true));
   const [chosen, setChosen] = useState<Record<string, boolean>>({ claude: true, "deepl-claude": true, gmt: true });
   const [effort, setEffort] = useState<Effort>("xhigh");
-  const [swiss, setSwiss] = useState(true);
+  const [swissChoice, setSwiss] = useState(true);
+  // nautism: no option, always Skippers' own German (its spelling: ss, «…»)
+  const swiss = domain === "nautic" || swissChoice;
   const [blind, setBlind] = useState(true);
   const [rater, setRater] = useState("");
   const [have, setHave] = useState<{ deepl: boolean; open: boolean }>({ deepl: false, open: false });
@@ -262,7 +264,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
   const jobs = runSrc ? runSrc.langs.flatMap((l) => order[l].map((id) => runs[`${l}:${id}`])) : [];
   const total = runSrc ? runSrc.langs.reduce((n, l) => n + order[l].length, 0) : 0;
   const finished = jobs.filter((r) => r && r.status !== "running" && r.status !== "idle").length;
-  const into = TARGETS[src].filter((l) => langs[l]).map((l) => langLabel(l, swiss)).join(" and ");
+  const into = TARGETS[src].filter((l) => langs[l]).map((l) => langLabel(l, swiss, domain)).join(" and ");
   const progress =
     phase === "read"
       ? `Reading the text: looking up ${info.published}’s terms and published sentences…`
@@ -373,9 +375,11 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
                   <input type="checkbox" checked={langs[l]} disabled={running} onChange={(e) => setLangs((x) => ({ ...x, [l]: e.target.checked }))} /> {LANG_NAME[l]}
                 </label>
               ))}
-              <label className="check">
-                <input type="checkbox" checked={swiss} disabled={running} onChange={(e) => setSwiss(e.target.checked)} /> Swiss spelling for German (ss, «»)
-              </label>
+              {domain === "watch" && (
+                <label className="check">
+                  <input type="checkbox" checked={swiss} disabled={running} onChange={(e) => setSwiss(e.target.checked)} /> Swiss spelling for German (ss, «»)
+                </label>
+              )}
             </div>
             <div className="row" style={{ gap: "6px 16px" }}>
               <span className="label" style={{ minWidth: 190 }}>
@@ -533,9 +537,9 @@ function LangCompare(props: {
   };
 
   return (
-    <section className="panel section" style={{ display: "grid", gap: 14 }} aria-label={`${langLabel(lang, props.swiss)} comparison`}>
+    <section className="panel section" style={{ display: "grid", gap: 14 }} aria-label={`${langLabel(lang, props.swiss, props.domain)} comparison`}>
       <div className="panel-head">
-        <h2 style={{ margin: 0, fontSize: "1.25rem" }}>{langLabel(lang, props.swiss)}</h2>
+        <h2 style={{ margin: 0, fontSize: "1.25rem" }}>{langLabel(lang, props.swiss, props.domain)}</h2>
         <button className="btn ghost small" onClick={props.onReveal} disabled={!allDone}>
           {blind ? "Reveal the systems" : "Hide the names"}
         </button>

@@ -23,12 +23,22 @@ HOUSE: list[tuple[str, str, int, int]] = [
     ("Mini Transat", "Mini-Transat", 16, 20),  # German text: 16 "Mini-Transat", 4 "Mini Transat"
     ("catboat", "Catboat", 1, 1),  # Wikidata's "Catboot" never appears
     ("mers du Sud", "Südpolarmeer", 3, 3),  # the desk wrote "Südmeere" (second review)
+    # the automatic Skippers usage was attested by substring: "Final" inside "Finale", "Gross"
+    # inside "Grosssegel" (and the adjective "gross"), "Kite" inside "Kitesurfen"
+    ("finale", "Finale", 15, 21),  # "Final" 1
+    ("grand-voile", "Grosssegel", 13, 25),  # "Gross" 5
+    ("GV", "Grosssegel", 5, 7),
+    ("kitesurf", "Kitesurfen", 8, 14),  # "Kite" 2
 ]
 
 # (French term, German equivalent) pairs to drop from every other source
 WRONG: set[tuple[tuple[str, ...], str]] = {
     (term_key("foil"), "Foilingschwert"),
     (term_key("catboat"), "Catboot"),
+    (term_key("finale"), "Final"),
+    (term_key("grand-voile"), "Gross"),
+    (term_key("GV"), "Gross"),
+    (term_key("kitesurf"), "Kite"),
 }
 
 

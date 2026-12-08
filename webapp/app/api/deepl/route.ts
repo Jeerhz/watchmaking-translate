@@ -1,7 +1,7 @@
 // Translation by DeepL customised for GMT, as the same NDJSON events as /api/translate.
 // GET reports whether DEEPL_API_KEY is set.
 
-import { buildRequest, DEEPL, translateDeepL } from "@/lib/server/deepl";
+import { buildRequest, DEEPL, skippersSpelling, translateDeepL } from "@/lib/server/deepl";
 import { TARGETS, domainOf, isSrc, type Lang, type Src, type StreamEvent } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -37,7 +37,9 @@ export async function POST(req: Request): Promise<Response> {
       const { text: _text, ...shown } = request.body;
       send({ t: "prompt", system: "", user: JSON.stringify(shown, null, 1), terms: request.soft.length, examples: 0 });
       try {
-        const { text, billed } = await translateDeepL(request, req.signal);
+        const out = await translateDeepL(request, req.signal);
+        const billed = out.billed;
+        const text = domainOf(domain) === "nautic" && lang === "de" ? skippersSpelling(out.text) : out.text;
         send({ t: "text", text });
         send({
           t: "done",
