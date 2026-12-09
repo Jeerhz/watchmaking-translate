@@ -9,7 +9,7 @@ import { CANDIDATES, candidateLabel, type Candidate, type Judgment, type Span } 
 import { cost, pruneTerms, rememberedName, rememberName, saveEvent, setDomain } from "@/lib/client";
 import { runQA, summarize } from "@/lib/qa";
 import { splitParagraphs } from "@/lib/textnorm";
-import { DOMAIN_INFO, LANG_NAME, SOURCES, TARGETS, langLabel, pairOf, perLang, type Analysis, type Domain, type Effort, type Lang, type Src, type TermHit } from "@/lib/types";
+import { DOMAIN_INFO, LANG_NAME, SOURCES, TARGETS, langLabel, pairOf, perLang, type Analysis, type Domain, type DroppedIn, type Effort, type Lang, type Src, type TermHit } from "@/lib/types";
 import { marked, paragraphOffsets, type Mark } from "./marks";
 import { emptyRun, runLanguage, worksFrom, type LangRun } from "./run";
 
@@ -168,6 +168,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
 
     // one pruning call serves every Claude-edited candidate
     let gone = new Set<string>();
+    let dropIn: DroppedIn[] = [];
     let sharedUsd = 0;
     const edited = picked.filter((c) => c.system && c.system !== "deepl" && c.system !== "open");
     if (edited.some((c) => !c.noPrune) && analysis.terms.length) {
@@ -175,6 +176,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
       try {
         const pr = await pruneTerms(body, signal, src);
         gone = new Set(pr.drop.map((d) => d.key));
+        dropIn = pr.dropIn ?? [];
         sharedUsd = pr.usage ? cost([pr.usage]) / (ls.length * edited.length) : 0;
       } catch {
         setRunning(false);
@@ -203,6 +205,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
             text: body,
             terms: c.noPrune ? analysis.terms : terms,
             dropTerms: c.noPrune ? [] : [...gone],
+            dropIn: c.noPrune ? [] : dropIn,
             effort,
             swiss,
             signal,

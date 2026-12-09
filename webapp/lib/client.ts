@@ -1,6 +1,6 @@
 // Browser helpers: the NDJSON step stream, a word diff and the cost estimate.
 
-import type { Domain, Lang, Src, StoreKind, StreamEvent, TranslateRequest, Usage } from "./types";
+import type { Domain, DroppedIn, Lang, Src, StoreKind, StreamEvent, TranslateRequest, Usage } from "./types";
 
 export class AccessError extends Error {}
 
@@ -61,6 +61,8 @@ export function logEvent(kind: StoreKind, payload: Record<string, unknown>): voi
 
 export interface Pruned {
   drop: { key: string; surface: string; reason: string }[];
+  /** ordinary words in some paragraphs only (DeepL requests leave them out there) */
+  dropIn?: DroppedIn[];
   usage: Usage | null;
   system: string;
   user: string;
@@ -69,7 +71,7 @@ export interface Pruned {
 
 /** Ask Claude which termbase matches are ordinary words in this text (/api/terms). */
 export async function pruneTerms(text: string, signal: AbortSignal, src: Src = "fr"): Promise<Pruned> {
-  const none: Pruned = { drop: [], usage: null, system: "", user: "" };
+  const none: Pruned = { drop: [], dropIn: [], usage: null, system: "", user: "" };
   try {
     const res = await fetch("/api/terms", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, src, domain: current }), signal });
     if (res.status === 401) throw new AccessError("access code required");

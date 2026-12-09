@@ -102,6 +102,11 @@ export function splitSentences(text: string): string[] {
   return pieces.filter(Boolean);
 }
 
+/** [start, end) of each paragraph of splitParagraphs(text), in the offsets of `text`. */
+export function paragraphSpans(text: string): [number, number][] {
+  return [...text.matchAll(/[^\n]*\S[^\n]*/g)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
+}
+
 export function splitParagraphs(text: string): string[] {
   return text
     .trim()

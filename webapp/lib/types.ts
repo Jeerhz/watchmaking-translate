@@ -84,6 +84,16 @@ export interface TermHit {
   fr: TargetRow[];
 }
 
+/** A termbase match that is an ordinary word in some paragraphs of the text only ("déplacement":
+ *  a boat's displacement in one paragraph, a journey in another). `paragraphs`: 0-based indices
+ *  of splitParagraphs(text). */
+export interface DroppedIn {
+  key: string;
+  surface: string;
+  reason: string;
+  paragraphs: number[];
+}
+
 export interface Example {
   /** the published sentence in the source language */
   src: string;

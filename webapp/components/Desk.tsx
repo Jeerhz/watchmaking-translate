@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cost, pruneTerms, setDomain } from "@/lib/client";
-import { DOMAIN_INFO, LANG_NAME, SOURCES, TARGETS, langLabel, perLang, type Analysis, type Domain, type Effort, type Lang, type Src } from "@/lib/types";
+import { DOMAIN_INFO, LANG_NAME, SOURCES, TARGETS, langLabel, perLang, type Analysis, type Domain, type DroppedIn, type Effort, type Lang, type Src } from "@/lib/types";
 import { storageKey } from "./Compare";
 import AlignedGrid from "./AlignedGrid";
 import AnalysisPanel, { type Dropped } from "./AnalysisPanel";
@@ -187,12 +187,14 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
 
     // Claude first removes the termbase matches that are ordinary words in this text
     let dropped: Dropped[] = [];
+    let dropIn: DroppedIn[] = [];
     let sharedUsd = 0;
     if (EDITED.includes(system) && a.terms.length) {
       setPruning(true);
       try {
         const pr = await pruneTerms(body, signal, src);
         dropped = pr.drop;
+        dropIn = pr.dropIn ?? [];
         sharedUsd = pr.usage ? cost([pr.usage]) / targets.length : 0;
       } catch {
         setPruning(false);
@@ -204,7 +206,7 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
     const gone = new Set(dropped.map((d) => d.key));
     const terms = a.terms.filter((h) => !gone.has(h.key));
     const one = (lang: Lang) =>
-      runLanguage({ lang, src, text: body, terms, dropTerms: [...gone], effort, swiss, signal, patch: patchFor(lang), system, sharedUsd, origin: "desk" });
+      runLanguage({ lang, src, text: body, terms, dropTerms: [...gone], dropIn, effort, swiss, signal, patch: patchFor(lang), system, sharedUsd, origin: "desk" });
     if (system === "open") for (const lang of targets) await one(lang); // one GPU: a language at a time
     else await Promise.all(targets.map(one));
     ctl.current = null;

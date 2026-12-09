@@ -5,8 +5,9 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { findTerms } from "@/lib/server/engine";
-import { PRUNE_SCHEMA, PRUNE_SYSTEM, pruneUser } from "@/lib/server/prompts";
-import { domainOf, isSrc, type Src, type Usage } from "@/lib/types";
+import { PRUNE_SCHEMA, PRUNE_SCHEMA_PARAGRAPHS, PRUNE_SYSTEM, pruneUser } from "@/lib/server/prompts";
+import { paragraphSpans, splitParagraphs } from "@/lib/textnorm";
+import { domainOf, isSrc, type DroppedIn, type Src, type Usage } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -17,6 +18,9 @@ const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY ?? process.
 
 export interface PruneResult {
   drop: { key: string; surface: string; reason: string }[];
+  /** matches that are ordinary words in some paragraphs only: DeepL, which gets term
+   *  instructions per paragraph, leaves them out there; nothing else changes */
+  dropIn: DroppedIn[];
   usage: Usage | null;
   system: string;
   user: string;
@@ -31,9 +35,13 @@ export async function POST(req: Request): Promise<Response> {
   const src = text.slice(0, 40_000);
   const hits = findTerms(src, null, 150, lang, domain);
   const system = PRUNE_SYSTEM(lang, domain);
-  const empty: PruneResult = { drop: [], usage: null, system, user: "" };
+  const empty: PruneResult = { drop: [], dropIn: [], usage: null, system, user: "" };
   if (!hits.length) return Response.json(empty);
-  const user = pruneUser(src, hits, lang);
+  // the paragraphs each match is in (those of splitParagraphs, as runs and DeepL requests use)
+  const spans = paragraphSpans(src);
+  const where = hits.map((h) => [...new Set(h.spans.map(([s]) => spans.findIndex(([a, b]) => s >= a && s < b)).filter((i) => i >= 0))].sort((a, b) => a - b));
+  const several = where.some((w) => w.length > 1);
+  const user = pruneUser(src, hits, lang, several ? { texts: splitParagraphs(src), where } : undefined);
   const started = Date.now();
   try {
     const message = await client.messages.create(
@@ -43,19 +51,26 @@ export async function POST(req: Request): Promise<Response> {
         thinking: { type: "adaptive" },
         system,
         messages: [{ role: "user", content: user }],
-        output_config: { effort: "low", format: { type: "json_schema", schema: PRUNE_SCHEMA } },
+        output_config: { effort: "low", format: { type: "json_schema", schema: several ? PRUNE_SCHEMA_PARAGRAPHS : PRUNE_SCHEMA } },
       },
       { signal: req.signal },
     );
     const raw = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-    const parsed = JSON.parse(raw) as { drop: { n: number; reason: string }[] };
-    const drop = parsed.drop.flatMap((d) => {
+    const parsed = JSON.parse(raw) as { drop: { n: number; reason: string; paragraphs?: number[] }[] };
+    const drop: PruneResult["drop"] = [];
+    const dropIn: DroppedIn[] = [];
+    for (const d of parsed.drop) {
       const h = hits[d.n - 1];
-      return h ? [{ key: h.key, surface: h.surface, reason: d.reason }] : [];
-    });
+      if (!h) continue;
+      const mine = where[d.n - 1];
+      const some = [...new Set((d.paragraphs ?? []).map((p) => p - 1))].filter((p) => mine.includes(p));
+      if (some.length && some.length < mine.length) dropIn.push({ key: h.key, surface: h.surface, reason: d.reason, paragraphs: some.sort((a, b) => a - b) });
+      else drop.push({ key: h.key, surface: h.surface, reason: d.reason });
+    }
     const u = message.usage;
     const result: PruneResult = {
       drop,
+      dropIn,
       system,
       user,
       usage: {

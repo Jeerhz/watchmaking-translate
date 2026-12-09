@@ -15,6 +15,7 @@ import {
   type Change,
   type Decision,
   type Diagnosis,
+  type DroppedIn,
   type Effort,
   type ErrorSeverity,
   pairOf,
@@ -209,6 +210,7 @@ export async function runLanguage(opts: {
   text: string;
   terms: TermHit[]; // termbase hits kept after pruning
   dropTerms?: string[]; // keys pruned as ordinary words
+  dropIn?: DroppedIn[]; // keys pruned in some paragraphs only: left out of those DeepL requests
   effort: Effort;
   swiss: boolean;
   signal: AbortSignal;
@@ -224,7 +226,7 @@ export async function runLanguage(opts: {
   /** evaluation: do not record this run in the shared store */
   silent?: boolean;
 }): Promise<void> {
-  const { lang, text, terms, effort, swiss, signal, patch, system = "claude", variant = {}, dropTerms = [], src = "fr" } = opts;
+  const { lang, text, terms, effort, swiss, signal, patch, system = "claude", variant = {}, dropTerms = [], dropIn = [], src = "fr" } = opts;
   const off = variant.off ?? [];
   const qaTerms = off.includes("termbase") ? [] : terms;
   const setStep = (id: StepId, s: StepState) => patch((r) => ({ ...r, steps: { ...r.steps, [id]: s } }));
@@ -285,7 +287,7 @@ export async function runLanguage(opts: {
             : [tail(paragraphs.slice(0, at).join("\n\n"), 2500), (paragraphs[at + 1] ?? "").slice(0, 800)].filter(Boolean).join("\n\n") || null;
           const title = `${engine === "deepl" ? "DeepL request" : "Open model prompt"} (paragraph ${at + 1}/${paragraphs.length})`;
           const r = await (engine === "deepl" ? runDeepL : runOpen)(
-            { lang, src, source: para, swiss, context, ...(engine === "deepl" ? { dropTerms } : {}) },
+            { lang, src, source: para, swiss, context, ...(engine === "deepl" ? { dropTerms: [...dropTerms, ...dropIn.filter((d) => d.paragraphs.includes(at)).map((d) => d.key)] } : {}) },
             {
               prompt: (e) => patch((x) => ({ ...x, prompts: [...x.prompts, { title, system: e.system, user: e.user }] })),
               text: system === engine ? (all) => patch((x) => ({ ...x, live: [prior, ...out, all].filter(Boolean).join("\n\n") })) : undefined,

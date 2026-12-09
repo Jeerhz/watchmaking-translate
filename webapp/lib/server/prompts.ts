@@ -330,10 +330,36 @@ export const PRUNE_SCHEMA = {
   additionalProperties: false,
 };
 
-export function pruneUser(text: string, hits: TermHit[], src: Src = "fr"): string {
+/** Like PRUNE_SCHEMA, with the paragraphs where a match is spurious (see pruneUser). */
+export const PRUNE_SCHEMA_PARAGRAPHS = {
+  type: "object",
+  properties: {
+    drop: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { n: { type: "integer" }, paragraphs: { type: "array", items: { type: "integer" } }, reason: { type: "string" } },
+        required: ["n", "paragraphs", "reason"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["drop"],
+  additionalProperties: false,
+};
+
+/** `paragraphs`, when some match is in several paragraphs: the paragraphs of the text and, per
+ *  match, the 0-based indices of those it is in. The text is then shown with numbered paragraphs
+ *  and a match may be spurious in some of them only; otherwise the message is as it always was. */
+export function pruneUser(text: string, hits: TermHit[], src: Src = "fr", paragraphs?: { texts: string[]; where: number[][] }): string {
   const rows = hits.map((h, i) => {
     const t = (lang: Lang) => h[lang].slice(0, 2).map((x) => x[0] + (x[3] ? ` (${x[3]})` : "")).join(" / ") || "—";
-    return `${i + 1}. “${h.surface}” [entry: ${h.term}] → ${TARGETS[src].map((l) => `${l.toUpperCase()}: ${t(l)}`).join(" · ")}`;
+    const where = paragraphs && paragraphs.where[i].length > 1 ? ` (paragraphs ${paragraphs.where[i].map((p) => p + 1).join(", ")})` : "";
+    return `${i + 1}. “${h.surface}” [entry: ${h.term}]${where} → ${TARGETS[src].map((l) => `${l.toUpperCase()}: ${t(l)}`).join(" · ")}`;
   });
-  return `<text lang="${src}">\n${text}\n</text>\n\n<matches>\n${rows.join("\n")}\n</matches>\n\nReturn JSON: {"drop": [{"n": <number of the match>, "reason": "<a few words>"}]}. Use an empty list if every match is used in its technical sense.`;
+  if (!paragraphs) {
+    return `<text lang="${src}">\n${text}\n</text>\n\n<matches>\n${rows.join("\n")}\n</matches>\n\nReturn JSON: {"drop": [{"n": <number of the match>, "reason": "<a few words>"}]}. Use an empty list if every match is used in its technical sense.`;
+  }
+  const numbered = paragraphs.texts.map((p, i) => `[${i + 1}] ${p}`).join("\n\n");
+  return `<text lang="${src}">\n${numbered}\n</text>\n\n<matches>\n${rows.join("\n")}\n</matches>\n\nA match found in several paragraphs may be used in its technical sense in some of them and be an ordinary word in others ("déplacement": a boat's displacement in one paragraph, a journey in another). Judge each paragraph.\n\nReturn JSON: {"drop": [{"n": <number of the match>, "paragraphs": [<numbers of the paragraphs where it is spurious>], "reason": "<a few words>"}]}. "paragraphs" is empty when the match is spurious everywhere in the text. Use an empty list if every match is used in its technical sense.`;
 }
