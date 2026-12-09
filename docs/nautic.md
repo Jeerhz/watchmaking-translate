@@ -11,7 +11,7 @@ chosen on the desk's first page.
 |---|---|---|---|---|
 | Skippers issues 92–101 (client PDFs) | FR ↔ DE | 8,085 aligned sentence pairs; issue 101 held out | House examples (French → German), Skippers usage terms, Compare passages | Client data, internal only |
 | Skippers usage terms | FR → DE | ~500 renderings from 1,212 proposed terms | Termbase, first rank | Derived from the above |
-| skippers.ch (500 of its ~10,000 French articles, sampled evenly; 195 have a German version, 18 an English one) | FR ↔ DE, some EN | 2,478 French–German and 469 French–English sentence pairs | Checking the termbase against Skippers usage (not the memory, see the third round) | Client data, internal only |
+| skippers.ch, whole archive through the site's API (9,984 French articles, 2001–2026; 4,024 have a German version, 357 an English one; `data/nautic/skippersweb/README.md`) | FR ↔ DE, some EN | 78,055 French–German and 9,311 French–English sentence pairs | Checking the termbase against Skippers usage (not the memory, see the third round). The bundle deployed on 9 December 2026 was checked against a 500-article sample | Client data, internal only |
 | Swiss navigation law, Fedlex (ONI, LNI, Lake Geneva and Lake Constance rules, engines, Lake Maggiore convention) | FR ↔ DE | 3,173 sentences | Reference examples, Swiss legal and seamanship German | Not protected (Art. 5 CopA) |
 | EU Recreational Craft Directive 2013/53/EU | EN, FR, DE | 1,104 sentences | Reference examples: hull, stability, engines, design categories | Reuse with attribution |
 | World Sailing Case Book 2025–28 (FFVoile translation) | EN ↔ FR | 2,321 sentences | Reference examples: racing rules language | © World Sailing / FFVoile, internal reference only |
@@ -19,7 +19,7 @@ chosen on the desk's first page.
 | Wikidata, French Wikipedia nautical categories | EN, FR, DE | ~1,000 common-noun concepts | Termbase, last rank | CC0 |
 
 Skippers prints no English edition. The only Skippers English is on skippers.ch, for about one
-article in 25, and it is in American spelling (meters 18, metre 1; organiz- 20, organis- 0;
+article in 28 (mostly since 2024), and it is in American spelling (meters 18, metre 1; organiz- 20, organis- 0;
 "September 9") where the desk writes British English: it is not used until Skippers says which
 they want. English comes from the reference texts and Wikidata, and the English style guide is
 not measured.
@@ -56,7 +56,8 @@ commercial use).
 uv run trad-gmt nautic collect [skippers wikidata-nautic fedlex eulaw casebook builders]
 uv run trad-gmt nautic terms submit | collect             # Skippers usage (Claude batch)
 uv run trad-gmt nautic reference-terms submit | collect   # reference usage (Claude batch)
-uv run trad-gmt nautic web crawl --limit 500              # skippers.ch articles (cached, resumable)
+uv run trad-gmt nautic web crawl                          # skippers.ch archive: posts, index, README
+uv run trad-gmt nautic web pair                           # … pair the posts on disk again
 uv run trad-gmt nautic collect skippersweb                # … aligned
 uv run trad-gmt nautic export --push                      # bundle → private Hub dataset
 ```

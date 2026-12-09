@@ -219,15 +219,16 @@ def nautic_collect(
 
 @nautic_app.command("web")
 def nautic_web(
-    action: str = typer.Argument(..., help="crawl (cache skippers.ch articles)"),
-    limit: int = typer.Option(500, help="French articles, spread over the archive (0 = all)"),
+    action: str = typer.Argument(
+        ..., help="crawl (fetch the skippers.ch archive) or pair (pair the posts on disk again)"
+    ),
 ) -> None:
-    """skippers.ch: cache articles in French, German and English (then: collect skippersweb)."""
+    """skippers.ch: every post in French, German and English, paired (then: collect skippersweb)."""
     from trad_gmt.nautic import web
 
-    if action != "crawl":
-        raise typer.BadParameter("crawl")
-    typer.echo(web.crawl(limit or None))
+    if action not in ("crawl", "pair"):
+        raise typer.BadParameter("crawl or pair")
+    typer.echo(web.crawl(refetch=action == "crawl"))
 
 
 @nautic_app.command("terms")
