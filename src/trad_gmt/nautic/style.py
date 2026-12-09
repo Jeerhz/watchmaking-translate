@@ -15,6 +15,9 @@ Genfersee and the gender of boats and events were added in December 2026, after 
 desk's drafts with Skippers' German on issues 99–100 (``trad_gmt.nautic.review``); their counts
 are on issues 92–100. A second review of the full systems (draft + editor) added the voice rules
 on French imagery and the historic present, "Romandie" and the IMOCA (feminine, boat and class).
+A German review of the deployed desk on issue 101 (December 2026) limited the inclusive forms
+to what Skippers prints (groups, not roles or pronouns), moved "Velo" to Skippers' own words and
+added temperatures and telephone numbers.
 """
 
 STYLE_EN = """\
@@ -91,9 +94,14 @@ Nautische Konventionen (wie Skippers sie schreibt)
   "Mehrrumpfboot" (6) oder "Multihull" (5). "monocoque" → "Einrumpfboot" / "Einrümpfer".
 - "Jacht" vor "Yacht" (159 gegen 99): "Segeljacht", "Superjacht", "Luxusjacht"; Namen wie
   "European Yacht of the Year" oder "Yacht Club" bleiben.
-- Personengruppen geschlechtergerecht, wie Skippers schreibt: "Seglerinnen und Segler" (67),
-  "Leserinnen und Leser", "Teilnehmende" (55, "Teilnehmer" 15), "Regattasegelnde" (47
-  "-segelnde"); Einzelpersonen nach ihrem Geschlecht ("die Skipperin", "die Seglerin").
+- Personengruppen geschlechtergerecht, wie Skippers schreibt: "Seglerinnen und Segler" (75,
+  "die Segler" 14), "Leserinnen und Leser", "Teilnehmende" (57, "Teilnehmer" 21),
+  "Regattasegelnde" (24 "-segelnde"); Einzelpersonen nach ihrem Geschlecht ("die Skipperin",
+  "die Seglerin"). Nur dort, wo der Text eine Gruppe von Menschen nennt, und sparsam: Rollen
+  und Funktionen im Plural bleiben wie bei Skippers ("sieben Skipper" 18, "Skipperinnen und
+  Skipper" 6; "die Eigner", "die Steuerleute"), keine Doppelformen bei Pronomen und
+  unbestimmten Wörtern ("jede und jeder", "sie oder er": 0 bei Skippers), höchstens eine
+  Paarform pro Satz.
 - Platzierungen mit "Platz" (97, "Rang" 30): "auf Platz 6", "den 4. Platz".
 - "le Léman" / "lac Léman" → "Genfersee" (66); Veranstaltungsnamen behalten "Léman":
   "Bol d’Or du Léman", "5 Jours du Léman", "Translémanique en Solitaire".
@@ -118,17 +126,20 @@ SKIPPERS_DE = """
 Sprache (Skippers-Deutsch, gemessen an den deutschen Ausgaben)
 - Standarddeutsch, kein Schweizerdeutsch: "Finale" (35, "der Final" 3), "innerhalb" (16, nie
   "innert"), "Veranstaltung" (31) neben "Anlass" (19), "Platz" (110) vor "Rang" (36),
-  "Millionen" ausgeschrieben (18, nie "Mio."). Keine Helvetismen wie "Velo", "parkieren",
-  "innert", "allfällig", "Natel", "zügeln".
+  "Millionen" ausgeschrieben (18, nie "Mio."). Keine Helvetismen wie "parkieren", "innert",
+  "allfällig", "Natel", "zügeln".
 - Einige in der Schweiz übliche Ausdrücke gehören trotzdem zu Skippers: "eindrücklich" (23,
   "beeindruckend" 15), "lancieren" (29), "an der" bei Veranstaltungen ("an der Bol d’Or", "an
-  der Regatta": 25, "bei der" 1), "Occasion" für Gebrauchtboote (5), Preise in Franken.
+  der Regatta": 25, "bei der" 1), "Occasion" für Gebrauchtboote (5), "Velo" (10, "Fahrrad"
+  0), Preise in Franken.
 
 Rechtschreibung (wie Skippers druckt)
 - Kein ß, immer ss (gross 576, groß 4; schliesslich, Grosssegel, ausserdem).
 - Anführungszeichen «…» (936, „…“ 1; innen ‹…›).
 - Tausender mit Leerzeichen: 24 000 Seemeilen; vierstellige Zahlen ohne: 1950. Dezimalkomma.
   Preise "CHF 1950.–", "CHF 16 800.–".
+- Temperaturen wie in der Vorlage, "26 Grad" (11) oder "26 °C" (3): beides ist Skippers.
+- Schweizer Telefonnummern in Zweiergruppen: "078 615 04 98", "+41 22 123 45 67".
 """
 
 STYLE_FR = """\

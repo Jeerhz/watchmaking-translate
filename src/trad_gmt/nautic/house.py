@@ -35,6 +35,18 @@ HOUSE: list[tuple[str, str, int, int]] = [
     # 2026 showed the desk writing German Skippers does not print
     ("cockpit avant", "vorderes Cockpit", 6, 7),  # the automatic "Buglounge" 0
     ("plateforme de bain", "Badeplattform", 8, 8),  # the reference texts' "Badedeck" 0
+    # counted on print and skippers.ch after the German review of December 2026 (18 passages of
+    # issue 101 through the deployed desk, read against Skippers' German)
+    ("temps compensé", "berechnete Zeit", 81, 117),  # "nach berechneter Zeit"; "Zeitwertung" 10
+    ("podium", "Podest", 359, 718),  # "Podium" 70 with podium(s); "Podestplätze"
+    ("podiums", "Podest", 70, 111),
+    ("cuisine", "Küche", 270, 480),  # "Pantry" 136
+    ("refit", "Refit", 10, 22),  # never "Überholung"
+    # the 6 Metre JI: "6mR" 40, "Sechser" 26; never the French abbreviation (one entry per spelling)
+    ("6mJI", "6mR", 40, 113),
+    ("6 mJI", "6mR", 40, 113),
+    ("6m JI", "6mR", 40, 113),
+    ("6 m JI", "6mR", 40, 113),
 ]
 
 # English, counted on skippers.ch's English articles (Skippers has no English print edition):
