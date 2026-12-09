@@ -15,19 +15,20 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  const { lang, source, swiss = true, context = null, src = "fr", domain } = (await req.json()) as {
+  const { lang, source, swiss = true, context = null, src = "fr", domain, dropTerms = [] } = (await req.json()) as {
     domain?: string;
     lang: Lang;
     src?: Src;
     source: string;
     swiss?: boolean;
     context?: string | null;
+    dropTerms?: string[];
   };
   if (!isSrc(src) || !TARGETS[src].includes(lang) || !source?.trim()) return Response.json({ error: "bad request" }, { status: 400 });
   if (source.split(/\s+/).length > MAX_WORDS) return Response.json({ error: `text longer than ${MAX_WORDS} words` }, { status: 413 });
   if (!DEEPL.configured) return Response.json({ error: "DeepL not configured" }, { status: 503 });
 
-  const request = buildRequest(source, lang, swiss, context, src, domainOf(domain));
+  const request = buildRequest(source, lang, swiss, context, src, domainOf(domain), Array.isArray(dropTerms) ? dropTerms : []);
   const started = Date.now();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {

@@ -27,9 +27,19 @@ function caseFor(tgt: string, lang: Lang): string {
 }
 
 /** Watchmaking termbase hits the glossary does not cover, as one-term instructions (≤ limit). */
-export function softInstructions(source: string, lang: Lang, swiss: boolean, limit = 5, src: Src = "fr", domain: Domain = "watch"): string[] {
+export function softInstructions(
+  source: string,
+  lang: Lang,
+  swiss: boolean,
+  limit = 5,
+  src: Src = "fr",
+  domain: Domain = "watch",
+  drop: ReadonlySet<string> = new Set(),
+): string[] {
   const out: string[] = [];
   for (const h of findTerms(source, lang, 30, src, domain)) {
+    // words the desk pruned as ordinary in this text ("basé" is not a berth here) are not imposed
+    if (drop.has(h.key)) continue;
     const fr = h.term.toLowerCase();
     if (domain === "watch" && (HARD[lang].has(fr) || HARD[lang].has(h.surface.toLowerCase()))) continue;
     // everyday words are left to DeepL: one-word terms pass only if they are watchmaking words
@@ -87,10 +97,10 @@ function buildFromEnglish(source: string, lang: Lang, swiss: boolean, context: s
 /** Nautism: no DeepL glossary or style list exists for Skippers yet, so DeepL gets the
  *  surrounding paragraphs and up to five term instructions from the nautical termbase, in
  *  every direction. German is Skippers' German whatever the client asks (no Swiss option). */
-function buildNautic(source: string, lang: Lang, context: string | null, src: Src): DeepLRequest {
+function buildNautic(source: string, lang: Lang, context: string | null, src: Src, drop: ReadonlySet<string>): DeepLRequest {
   // German: standard German (DE-DE), converted to Skippers' spelling afterwards; term
   // instructions already in that spelling
-  const soft = softInstructions(source, lang, true, 5, src, "nautic");
+  const soft = softInstructions(source, lang, true, 5, src, "nautic", drop);
   return plain(source, src === "en" ? "EN" : "FR", lang, false, context, soft);
 }
 
@@ -109,8 +119,18 @@ function plain(source: string, from: string, lang: Lang, swiss: boolean, context
   return { body, soft };
 }
 
-export function buildRequest(source: string, lang: Lang, swiss: boolean, context: string | null, src: Src = "fr", domain: Domain = "watch"): DeepLRequest {
-  if (domain === "nautic") return buildNautic(source, lang, context, src);
+/** `dropTerms`: termbase keys pruned as ordinary words in this text. Used for nautism only: the
+ *  watchmaking instructions already skip everyday words and stay as they were measured. */
+export function buildRequest(
+  source: string,
+  lang: Lang,
+  swiss: boolean,
+  context: string | null,
+  src: Src = "fr",
+  domain: Domain = "watch",
+  dropTerms: string[] = [],
+): DeepLRequest {
+  if (domain === "nautic") return buildNautic(source, lang, context, src, new Set(dropTerms));
   if (src === "en") return buildFromEnglish(source, lang, swiss, context);
   const soft = lang === "en" ? softInstructions(source, lang, swiss) : [];
   const body: Record<string, unknown> = {

@@ -285,7 +285,7 @@ export async function runLanguage(opts: {
             : [tail(paragraphs.slice(0, at).join("\n\n"), 2500), (paragraphs[at + 1] ?? "").slice(0, 800)].filter(Boolean).join("\n\n") || null;
           const title = `${engine === "deepl" ? "DeepL request" : "Open model prompt"} (paragraph ${at + 1}/${paragraphs.length})`;
           const r = await (engine === "deepl" ? runDeepL : runOpen)(
-            { lang, src, source: para, swiss, context },
+            { lang, src, source: para, swiss, context, ...(engine === "deepl" ? { dropTerms } : {}) },
             {
               prompt: (e) => patch((x) => ({ ...x, prompts: [...x.prompts, { title, system: e.system, user: e.user }] })),
               text: system === engine ? (all) => patch((x) => ({ ...x, live: [prior, ...out, all].filter(Boolean).join("\n\n") })) : undefined,

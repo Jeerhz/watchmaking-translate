@@ -36,7 +36,7 @@ export function runOpen(req: { lang: Lang; source: string; swiss?: boolean }, on
 
 /** One paragraph through DeepL customised for GMT (/api/deepl). */
 export function runDeepL(
-  req: { lang: Lang; src?: Src; source: string; swiss?: boolean; context?: string | null },
+  req: { lang: Lang; src?: Src; source: string; swiss?: boolean; context?: string | null; dropTerms?: string[] },
   on: StreamHandlers,
   signal: AbortSignal,
 ): Promise<StepResult> {
