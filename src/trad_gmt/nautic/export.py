@@ -149,7 +149,7 @@ def audited(rows: list[dict], own: pd.DataFrame) -> list[dict]:
     out = []
     for r in rows:
         r = dict(r)
-        if r["source"] == HOUSE and r.get("priority"):
+        if r["source"] == HOUSE and r.get("priority") and not r["id"].startswith(house.NAME):
             r["source"] = SEEN
         elif r["de"] and (term_key(r["fr"] or ""), r["de"]) in wrong:
             r["de"] = None

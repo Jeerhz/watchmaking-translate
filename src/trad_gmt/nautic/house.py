@@ -37,6 +37,16 @@ HOUSE: list[tuple[str, str, int, int]] = [
     ("plateforme de bain", "Badeplattform", 8, 8),  # the reference texts' "Badedeck" 0
 ]
 
+# English, counted on skippers.ch's English articles (Skippers has no English print edition):
+# (French, English, sentences with the French term whose English uses it, sentences with the
+# term). Priority 1, not 0: ranked first and named "Skippers usage", but an English source text
+# does not get the reverse as a rule ("race" is mostly "course") and other renderings Skippers
+# prints ("heat", "round") are not flagged
+HOUSE_EN: list[tuple[str, str, int, int]] = [
+    # "la dernière manche" → "the final race"; "heat" 9, "round" 7, the reference texts' "leg" 1
+    ("manche", "race", 38, 61),
+]
+
 # (French term, German equivalent) pairs to drop from every other source
 WRONG: set[tuple[tuple[str, ...], str]] = {
     (term_key("foil"), "Foilingschwert"),
@@ -69,6 +79,17 @@ def terms() -> list[dict]:
             definition_de=f"Skippers: {n} of {of} sentences (house term)",
         ).model_dump()
         for fr, de, n, of in HOUSE
+    ] + [
+        TermEntry(
+            id=f"{NAME}:en:{'_'.join(term_key(fr))}",
+            source="skippers",
+            source_id="_".join(term_key(fr)),
+            fr=fr,
+            en=en,
+            priority=1,
+            definition_en=f"skippers.ch: {n} of {of} sentences (house term)",
+        ).model_dump()
+        for fr, en, n, of in HOUSE_EN
     ]
 
 

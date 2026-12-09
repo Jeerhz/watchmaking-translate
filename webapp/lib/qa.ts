@@ -71,7 +71,7 @@ export function enforced(h: TermHit, lang: Lang): boolean {
  *  watchmaking termbase is "approved terminology"; in nautism only Skippers usage binds and the
  *  other sources (Wikidata, reference texts, "seen in Skippers") are suggestions. */
 export function standing(t: TargetRow): string {
-  if (t[2] <= 0) return "house term";
+  if (t[2] <= 0 || t[1] === "gmt" || t[1] === "skippers") return "house term";
   return currentDomain() === "watch" ? "approved term" : "suggested term";
 }
 
