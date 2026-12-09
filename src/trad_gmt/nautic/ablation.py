@@ -34,6 +34,8 @@ them), drafts at effort low, $11.36 of Claude credit for everything below:
       Claude Sonnet 5.5              56.1   −1.6 (−2.5 to −0.9)       89/93
       Claude Haiku 5.5               55.5   −2.3 (−3.2 to −1.4)       89/93
       Claude Fable 5.2               57.4   −0.4 (−1.0 to +0.4)       90/93
+    sense-checked termbase, whole    57.7   +0.0 (−0.5 to +0.5)       92/93
+      skippers.ch archive (vs audited)
 
 What it says. chrF against one free, condensed translation (Skippers' German is 7 % shorter
 than a faithful one, and the PDF passages are noisy) cannot tell the variants of one model

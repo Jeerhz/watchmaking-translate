@@ -248,6 +248,21 @@ def nautic_terms(
         raise typer.BadParameter("submit or collect")
 
 
+@nautic_app.command("senses")
+def nautic_senses(
+    action: str = typer.Argument(..., help="submit (send the batch) or collect (wait, save)"),
+) -> None:
+    """Termbase audit: is an outside German equivalent unused, or was the French another sense?"""
+    from trad_gmt.nautic import senses
+
+    if action == "submit":
+        typer.echo(senses.submit())
+    elif action == "collect":
+        typer.echo(senses.collect())
+    else:
+        raise typer.BadParameter("submit or collect")
+
+
 @nautic_app.command("reference-terms")
 def nautic_reference_terms(
     action: str = typer.Argument(

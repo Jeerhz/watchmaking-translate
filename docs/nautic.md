@@ -165,7 +165,18 @@ baseline by paired bootstrap on chrF and by its use of the termbase. $11.40 of C
   house terms "vorderes Cockpit" (6 of 7, "Buglounge" 0) and "Badeplattform" (8 of 8).
 - Result: 16 → 8 outside terms written against Skippers, same 91 of 93, same chrF; on 40
   other passages chrF 57.6 → 57.7 and 116 → 117 of 120.
-- Unchanged, because nothing measured supports a change: the model (Opus 5.5), the examples
+- French words with two meanings (built, not yet deployed). On the whole skippers.ch archive
+  the plain count would also drop right equivalents: "déplacement" is a trip far more often than
+  a displacement ("Verdrängung" 48 of 275), "voile" sailing as well as a sail. So the
+  equivalents Skippers prints sometimes but under 20 % (166) go through a sense check
+  (`nautic senses`, `trad_gmt.nautic.senses`, Claude batch, $1.24): in up to 8 pairs without
+  the German, does the French have its meaning, and what did Skippers write instead; in up to 8
+  pairs with it, is it really the translation ("plateforme" → "Deck": 0 of 8). 52 are kept
+  (Verdrängung, Kreuzer, Heckspiegel, Segeln, Jacht), 114 dropped ("Spinnaker": Skippers
+  writes "Spi"; "Eigentümer": "Eigner"). On the 40 passages: chrF 57.7 as before, 92 of 93
+  house terms (91 before), 6 outside terms written against Skippers (8 before, 16 originally).
+  The list of words too common to look up is computed without skippers.ch, whose news would
+  make "chantier" or "skipper" common.
   and their number, the style guide. Effort low drafts as well as high by both measures.
 
 ## Measured so far

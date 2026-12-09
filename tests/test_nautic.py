@@ -132,3 +132,29 @@ def test_web_versions_paired_by_publication_time() -> None:
         {"fr": 20, "by": ""},
         {"fr": 30, "de": 40, "by": "hreflang"},
     ]
+
+
+def test_sense_check_counts_only_the_same_meaning() -> None:
+    from trad_gmt.nautic.senses import decide, judge
+
+    pairs = [["fr", "de"]] * 8
+    trips = [{"n": i, "same_sense": False, "rendering": ""} for i in range(6)]
+    hull = [{"n": i, "same_sense": True, "rendering": "Gewicht"} for i in (6, 7)]
+    # déplacement → Verdrängung: 48 of 275 pairs, but 6 of 8 others are trips
+    v = judge(
+        {"key": ["deplacement"], "de": "Verdrängung", "used": 48, "seen": 275, "pairs": pairs},
+        trips + hull,
+    )
+    assert v["keep"] and v["share"] > 0.4
+    # spi → Spinnaker: every other pair has the sail, printed "Spi"
+    spi = [{"n": i, "same_sense": True, "rendering": "Spi"} for i in range(8)]
+    v = judge({"key": ["spi"], "de": "Spinnaker", "used": 38, "seen": 198, "pairs": pairs}, spi)
+    assert not v["keep"] and v["renderings"] == [("Spi", 8)]
+    # a pronoun or a rephrasing is no evidence either way
+    gone = [{"n": i, "same_sense": True, "rendering": ""} for i in range(8)]
+    assert judge({"key": ["x"], "de": "Y", "used": 3, "seen": 40, "pairs": pairs}, gone)["keep"]
+    # a counted use that the second step finds is no translation ("plateforme" → "Deck")
+    deck = {"key": ["plateforme"], "de": "Deck", "used": 36, "seen": 302, "pairs": pairs}
+    v = judge(deck, [{"n": i, "same_sense": False, "rendering": ""} for i in range(8)])
+    assert v["keep"]
+    assert not decide(v | {"use_sampled": 8, "use_confirmed": 0})["keep"]

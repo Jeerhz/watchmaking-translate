@@ -27,7 +27,7 @@ from pydantic import BaseModel
 from trad_gmt.mt.export import APP_DATA, english_glossary
 from trad_gmt.mt.glossary import Glossary, generic_words_from, term_key
 from trad_gmt.mt.textnorm import EN_STOPWORDS, FR_STOPWORDS, generic_english
-from trad_gmt.nautic import house, prompts, style
+from trad_gmt.nautic import house, prompts, senses, style
 from trad_gmt.nautic.skippers import TEST_ISSUE
 from trad_gmt.nautic.store import available, load
 from trad_gmt.nautic.terms import contradicted
@@ -139,7 +139,8 @@ def load_terms() -> list[dict]:
 def audited(rows: list[dict], own: pd.DataFrame) -> list[dict]:
     """The term rows without the outside German that Skippers' own pairs contradict, and with
     Skippers' minority renderings marked as such."""
-    wrong = contradicted(rows, own)
+    # French words with several meanings: a sense check keeps what the plain count misjudges
+    wrong = senses.confirmed(contradicted(rows, own))
     log.info(
         "nautic termbase: %d outside German equivalents Skippers does not use: %s",
         len(wrong),
@@ -286,7 +287,9 @@ def export(cfg: NauticExport | None = None) -> Path:
     df = load_segments(cfg.hold_out)
     terms = audited(load_terms(), house_pairs(df))
     log.info("nautic: %d segments, %d term rows, sources %s", len(df), len(terms), available())
-    french = df.fr.dropna().tolist()
+    # the words too common to look up, from the corpus without skippers.ch: its six million words
+    # of news would make house terms common (chantier, classe, skipper)
+    french = df[df.source != WEB].fr.dropna().tolist()
     gloss = glossary(terms, french)
 
     kept = df[~df.held_out & (df.source != WEB)]
