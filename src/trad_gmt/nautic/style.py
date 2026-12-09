@@ -18,7 +18,9 @@ on French imagery and the historic present, "Romandie" and the IMOCA (feminine, 
 A German review of the deployed desk on issue 101 (December 2026) limited the inclusive forms
 to what Skippers prints (groups, not roles or pronouns), moved "Velo" to Skippers' own words and
 added temperatures and telephone numbers; judging the editor's edits on DeepL drafts then showed
-it inserting pair forms and making named multihulls masculine ("des Allegra").
+it inserting pair forms and making named multihulls masculine ("des Allegra"). A last round
+judged both systems MQM-style and added appositions, pronoun reference, evaluative additions and
+"Mehrrümpfer" / "Einrümpfer" (counted with skippers.ch).
 """
 
 STYLE_EN = """\
@@ -66,6 +68,12 @@ Stimme
   es sagen würde ("un capital solide pour la suite" → "ein starkes Fundament für die Zukunft",
   nicht "ein solides Kapital"; "au-delà du résultat brut" → "wichtiger als das Ergebnis
   selbst", nicht "über das nackte Ergebnis hinaus"). Jede Information bleibt erhalten.
+- Grammatik, an der Übersetzungen oft scheitern: die Apposition steht im Fall ihres
+  Bezugsworts ("nach Dominica, einer blühenden Insel"; "gründete das Gitana Team, einen
+  Rennstall"; "Nicht zu vergessen seine Regatta, den Multihull Cup"). Ein Pronomen nur, wenn
+  sein Bezug eindeutig ist: nach einem Satz über eine andere Person den Namen wiederholen.
+- Nichts hinzufügen, was die Vorlage nicht sagt, auch keine Wertung ("édition fondatrice" →
+  "erste Austragung", nicht "wegweisende Premiere").
 - Französisches historisches Präsens (Rückblicke, Porträts, Chroniken) im Präteritum
   erzählen, wie Skippers: "Alex Schneiter devient ingénieur" → "Alex Schneiter wurde
   Ingenieur"; "Tudor Team Alinghi décide de repartir de zéro" → "entschied sich, von null
@@ -92,7 +100,8 @@ Nautische Konventionen (wie Skippers sie schreibt)
   "Foilingschwert"), "Spi" (13 von 17 Sätzen mit "spi"), "Gennaker", "Code 0", "Genua" (26),
   "Grosssegel" (21), "One-Design" (10).
 - "multicoque": meist der genaue Typ, "Katamaran" (16) oder "Trimaran" (6), sonst
-  "Mehrrumpfboot" (6) oder "Multihull" (5). "monocoque" → "Einrumpfboot" / "Einrümpfer".
+  "Mehrrümpfer" (208 mit skippers.ch, "Mehrrumpfboot" 69, "Multihull" 97). "monocoque" →
+  "Einrümpfer" (176, "Einrumpfboot" 80).
 - "Jacht" vor "Yacht" (159 gegen 99): "Segeljacht", "Superjacht", "Luxusjacht"; Namen wie
   "European Yacht of the Year" oder "Yacht Club" bleiben.
 - Personengruppen geschlechtergerecht, wie Skippers schreibt: "Seglerinnen und Segler" (75,

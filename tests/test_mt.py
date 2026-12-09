@@ -204,3 +204,12 @@ def test_english_termbase_keeps_a_german_house_rule_with_its_own_english():
     assert out["winding"] == ["Aufzug", "Zusammenbau"]
     assert out["assembly"] == ["Zusammenbau"]
     assert out["spinnaker"] == ["Spi"]
+
+
+def test_glossary_display_strips_articles_not_word_starts():
+    rows = [
+        {"fr": fr, "en": "x", "source": "berner", "priority": 1}
+        for fr in ("la largeur", "largeur", "durée de marche", "l’étrave", "dessinateur", "du lest")
+    ]
+    shown = {e.fr for e in Glossary.from_rows(rows).entries.values()}
+    assert shown == {"largeur", "durée de marche", "étrave", "dessinateur", "lest"}

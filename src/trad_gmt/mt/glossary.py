@@ -16,7 +16,9 @@ from trad_gmt.mt.textnorm import FR_STOPWORDS, fold, stem, token_spans
 
 _PAREN = re.compile(r"\s*\([^)]*\)")
 _FR_ARTICLES = frozenset({"le", "la", "les", "l", "un", "une", "des", "du", "de", "d"})
-_FR_ARTICLE = re.compile(r"^(?:les?|la|l['’]|une?|des|du|d['’])\s*(?=\w)", re.I)
+# a leading article, followed by a space ("la largeur") or elided ("l’étrave"); never the start
+# of a word ("largeur", "durée", "dessinateur" stay whole)
+_FR_ARTICLE = re.compile(r"^(?:(?:les?|la|une?|des|du)\s+|[ld]['’]\s*)(?=\w)", re.I)
 _TARGET_ARTICLE = re.compile(r"^(?:the|a|an|der|die|das|ein|eine)\s+(?=\w)", re.I)
 _MAX_TERM_TOKENS = 8
 SOURCE_LABEL: dict[str, str] = {

@@ -42,6 +42,7 @@ HOUSE: list[tuple[str, str, int, int]] = [
     ("podiums", "Podest", 70, 111),
     ("cuisine", "Küche", 270, 480),  # "Pantry" 136
     ("refit", "Refit", 10, 22),  # never "Überholung"
+    ("dessinateur", "Zeichner", 5, 7),  # "Designer" 2, never "Konstrukteur"
     # the 6 Metre JI: "6mR" 40, "Sechser" 26; never the French abbreviation (one entry per spelling)
     ("6mJI", "6mR", 40, 113),
     ("6 mJI", "6mR", 40, 113),
