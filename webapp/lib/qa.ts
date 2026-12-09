@@ -4,7 +4,7 @@
 
 import { currentDomain } from "./client";
 import { splitParagraphs, splitSentences } from "./textnorm";
-import { DOMAIN_INFO, LANG_NAME, TERM_SOURCE, type Lang, type Src, type TermHit } from "./types";
+import { DOMAIN_INFO, LANG_NAME, TERM_SOURCE, type Lang, type Src, type TargetRow, type TermHit } from "./types";
 
 export type Severity = "error" | "warn" | "ok";
 export type CheckKind = "terminology" | "figures" | "references" | "structure" | "untranslated" | "typography";
@@ -65,6 +65,14 @@ function containsTerm(out: Tok[], term: string): boolean {
 export function enforced(h: TermHit, lang: Lang): boolean {
   const targets = h[lang];
   return targets.length > 0 && (h.key.includes(" ") || targets[0][2] <= 0);
+}
+
+/** What a listed equivalent is, in the words of the domain's prompt: a house rule binds; the
+ *  watchmaking termbase is "approved terminology"; in nautism only Skippers usage binds and the
+ *  other sources (Wikidata, reference texts, "seen in Skippers") are suggestions. */
+export function standing(t: TargetRow): string {
+  if (t[2] <= 0) return "house term";
+  return currentDomain() === "watch" ? "approved term" : "suggested term";
 }
 
 export interface TermUse {
@@ -170,7 +178,7 @@ export function runQA(source: string, output: string, lang: Lang, terms: TermHit
     } else if (used > 0) {
       checks.push({ kind: "terminology", severity: "ok", message: `“${h.surface}” → “${targets[used][0]}”` });
     } else {
-      const message = `“${h.surface}”: approved ${prefLabel} not found`;
+      const message = `“${h.surface}”: ${standing(pref)} ${prefLabel} not found`;
       checks.push({ kind: "terminology", severity: "warn", message, flag: `Terminology: ${message} in the translation.` });
     }
   }

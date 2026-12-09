@@ -56,6 +56,7 @@ export const TERM_SOURCE: Record<string, string> = {
   fhh: "FHH",
   wikidata: "Wikidata",
   skippers: "Skippers usage",
+  skippers_seen: "seen in Skippers",
   reference: "reference texts",
 };
 

@@ -1,13 +1,13 @@
 "use client";
 
 // The reading and editing surface: source | first target | second target, one row per paragraph, with the
-// termbase terms highlighted in all three. In a translation, green = the approved equivalent,
-// amber = another listed equivalent; in the source, red = a term whose approved equivalent is
+// termbase terms highlighted in all three. In a translation, green = the first listed equivalent,
+// amber = another listed equivalent; in the source, red = a term whose first equivalent is
 // missing from a translation.
 
 import { useMemo } from "react";
 import { currentDomain } from "@/lib/client";
-import { enforced, termUsage, type TermUse } from "@/lib/qa";
+import { enforced, standing, termUsage, type TermUse } from "@/lib/qa";
 import { splitParagraphs } from "@/lib/textnorm";
 import { TARGETS, langLabel, type Lang, type Src, type TermHit } from "@/lib/types";
 import { marked, paragraphOffsets, type Mark } from "./marks";
@@ -47,7 +47,7 @@ export default function AlignedGrid(props: {
       s,
       e,
       cls: miss.length ? "term miss" : "term",
-      title: miss.length ? `${eq} — approved equivalent not found in ${miss.map((l) => title(l)).join(" and ")}` : eq,
+      title: miss.length ? `${eq} — first listed equivalent not found in ${miss.map((l) => title(l)).join(" and ")}` : eq,
     }));
   });
   const tgtMarks = (usage: TermUse[], lang: Lang): Mark[] =>
@@ -58,7 +58,7 @@ export default function AlignedGrid(props: {
         cls: u.status === "preferred" ? "term ok" : "term alt",
         title:
           u.status === "preferred"
-            ? `“${u.hit.surface}” — approved equivalent`
+            ? `“${u.hit.surface}” — ${standing(u.hit[lang][0])}`
             : `“${u.hit.surface}” — a listed equivalent; preferred: “${u.hit[lang][0]?.[0] ?? ""}”`,
       })),
     );
@@ -114,7 +114,7 @@ export default function AlignedGrid(props: {
       ))}
       {cols.some((c) => c.done) && (
         <p className="muted small" style={{ margin: 0 }}>
-          <mark className="term">Term</mark> from the termbase · <mark className="term ok">approved equivalent</mark> ·{" "}
+          <mark className="term">Term</mark> from the termbase · <mark className="term ok">first listed equivalent</mark> ·{" "}
           <mark className="term alt">other listed equivalent</mark> · <mark className="term miss">equivalent not found</mark> (hover for details)
         </p>
       )}
