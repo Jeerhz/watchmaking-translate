@@ -129,7 +129,11 @@ async function streamStep(path: string, req: object, on: StreamHandlers, signal:
         on.prompt?.(e);
       } else if (e.t === "thinking") on.thinking?.((thinking += e.text));
       else if (e.t === "text") on.text?.((text += e.text));
-      else if (e.t === "error") throw new Error(e.message);
+      else if (e.t === "restart") {
+        thinking = text = "";
+        on.thinking?.("");
+        on.text?.("");
+      } else if (e.t === "error") throw new Error(e.message);
       else if (e.t === "done") return { text: e.text, usage: e.usage, ...prompt };
     }
   }

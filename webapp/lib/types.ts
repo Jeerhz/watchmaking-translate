@@ -158,6 +158,8 @@ export type StreamEvent =
   | { t: "prompt"; system: string; user: string; terms: number; examples: number }
   | { t: "thinking"; text: string }
   | { t: "text"; text: string }
+  /** the reply so far is discarded and the step starts again (a draft written twice) */
+  | { t: "restart" }
   | { t: "done"; text: string; usage: Usage; stop: string | null }
   | { t: "error"; message: string };
 

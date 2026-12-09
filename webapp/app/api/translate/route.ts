@@ -17,7 +17,8 @@ import {
   forSource,
   renderErrors,
 } from "@/lib/server/prompts";
-import { TARGETS, domainOf, isSrc, type Domain, type Src, type Step, type StreamEvent, type TranslateRequest } from "@/lib/types";
+import { splitParagraphs } from "@/lib/textnorm";
+import { TARGETS, domainOf, isSrc, type Domain, type Effort, type Src, type Step, type StreamEvent, type TranslateRequest } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -25,6 +26,8 @@ export const maxDuration = 300;
 // DESK_MODEL is for local model comparisons (trad_gmt.nautic.ablation); production leaves it unset
 const MODEL = process.env.DESK_MODEL ?? "claude-opus-5-5";
 const MAX_WORDS = 1600;
+// the UI offers high, xhigh and max; scripts (trad_gmt.nautic.ablation) also send low and medium
+type ApiEffort = Effort | "low" | "medium";
 const STEPS: Step[] = ["draft", "diagnose", "repair", "review", "fix"];
 // the key is ANTHROPIC_API_KEY (Vercel) or CLAUDE_API_KEY (the name used in the local .env)
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY ?? process.env.CLAUDE_API_KEY });
@@ -87,7 +90,8 @@ export async function POST(req: Request): Promise<Response> {
     async start(controller) {
       const send = (e: StreamEvent) => controller.enqueue(encoder.encode(JSON.stringify(e) + "\n"));
       send({ t: "prompt", system, user, terms: hits.length, examples: examples.length });
-      try {
+      // one Claude call, streamed to the client; returns the reply text and its usage
+      const call = async (effort: ApiEffort) => {
         const run = client.beta.messages.stream(
           {
             model: MODEL,
@@ -97,7 +101,7 @@ export async function POST(req: Request): Promise<Response> {
             system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
             messages: [{ role: "user", content: user }],
             output_config: {
-              effort: body.effort ?? "xhigh",
+              effort,
               ...(schema ? { format: { type: "json_schema", schema } } : {}),
             },
             betas: ["server-side-fallback-2026-07-01"],
@@ -114,19 +118,27 @@ export async function POST(req: Request): Promise<Response> {
         if (message.stop_reason === "refusal") throw new Error("The model declined this text.");
         if (message.stop_reason === "max_tokens") throw new Error("Output truncated — shorten the text.");
         const text = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
-        const u = message.usage;
+        return { message, text };
+      };
+      try {
+        const effort = (body.effort as ApiEffort | undefined) ?? "xhigh";
+        let { message, text } = await call(effort);
+        let u = message.usage;
+        let [input, output, cacheRead, cacheWrite] = [u.input_tokens, u.output_tokens, u.cache_read_input_tokens ?? 0, u.cache_creation_input_tokens ?? 0];
+        // A draft with more paragraphs than its source is a draft written twice, a comment between
+        // ("Hmm — redundant. Corrected:"); at effort low, 4 of 5 runs of one sentence (Dec 2026).
+        // It is redone once at effort high or above, where it was not seen.
+        if (step === "draft" && splitParagraphs(text).length > splitParagraphs(source).length) {
+          send({ t: "restart" });
+          ({ message, text } = await call(effort === "low" || effort === "medium" ? "high" : effort));
+          u = message.usage;
+          [input, output, cacheRead, cacheWrite] = [input + u.input_tokens, output + u.output_tokens, cacheRead + (u.cache_read_input_tokens ?? 0), cacheWrite + (u.cache_creation_input_tokens ?? 0)];
+        }
         send({
           t: "done",
           text,
           stop: message.stop_reason,
-          usage: {
-            input: u.input_tokens,
-            output: u.output_tokens,
-            cacheRead: u.cache_read_input_tokens ?? 0,
-            cacheWrite: u.cache_creation_input_tokens ?? 0,
-            ms: Date.now() - started,
-            model: message.model,
-          },
+          usage: { input, output, cacheRead, cacheWrite, ms: Date.now() - started, model: message.model },
         });
       } catch (err) {
         if (!req.signal.aborted) {
