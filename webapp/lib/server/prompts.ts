@@ -18,6 +18,8 @@ interface Persona {
   /** label of the house examples, and of the others */
   house: string;
   reference: string;
+  /** editor: which entries of <glossary> a term must follow */
+  terms: string;
   /** pruning: ordinary words a string match catches, by source language */
   ordinary: Record<Src, string>;
 }
@@ -28,6 +30,7 @@ export const PERSONA: Record<Domain, Persona> = {
     field: "watchmaking",
     journalist: "watch journalist",
     house: "GMT",
+    terms: "(first equivalent, right sense)",
     reference: "industry",
     ordinary: {
       fr: "(for example “approche” meaning approach, “soleil” meaning the sun, “nuit” in “bleu nuit”)",
@@ -39,6 +42,8 @@ export const PERSONA: Record<Domain, Persona> = {
     field: "nautical",
     journalist: "yachting journalist",
     house: "Skippers",
+    // outside sources list German that Skippers does not print: only its own choices bind
+    terms: "(its “Skippers usage” equivalent, right sense; entries of other origin are suggestions)",
     reference: "reference",
     ordinary: {
       fr: "(for example “voile” meaning a veil, “course” meaning shopping or a running race, “pont” meaning a road bridge, “bord” in “au bord de la route”)",
@@ -56,6 +61,7 @@ export function forDomain(tpl: string, domain: Domain): string {
     .replaceAll(w.publisher, d.publisher)
     .replaceAll(w.journalist, d.journalist)
     .replaceAll(w.field, d.field)
+    .replaceAll(`<glossary> ${w.terms}`, `<glossary> ${d.terms}`)
     .replaceAll(`the ${w.house} <examples>`, `the ${d.house} <examples>`)
     .replaceAll(`the ${w.house} examples`, `the ${d.house} examples`)
     .replaceAll(`${w.house} translator`, `${d.house} translator`)

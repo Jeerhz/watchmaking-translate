@@ -33,9 +33,13 @@ export function softInstructions(source: string, lang: Lang, swiss: boolean, lim
     const fr = h.term.toLowerCase();
     if (domain === "watch" && (HARD[lang].has(fr) || HARD[lang].has(h.surface.toLowerCase()))) continue;
     // everyday words are left to DeepL: one-word terms pass only if they are watchmaking words
-    // (French source) or carry a GMT house rule (English source); for nautism, only if
-    // the magazine's own usage or the racing rules give them
-    const oneWordOk = domain === "nautic" ? h[lang][0][2] <= 1 : src === "fr" ? WATCH.has(fr) : h[lang][0][2] <= 0;
+    // (French source) or carry a GMT house rule (English source). For nautism only renderings
+    // found in Skippers are imposed, whatever the length of the term: DeepL applies an
+    // instruction every time, and the other sources list German the magazine does not print
+    // ("en cours de route" → "in Fahrt"). Skippers' minority renderings stay: without them
+    // DeepL lost 8 of 93 house terms on 40 passages (Segeltrimmer, J-Class, Wertung, Lauf)
+    if (domain === "nautic" && h[lang][0][2] > 1) continue;
+    const oneWordOk = domain === "nautic" || (src === "fr" ? WATCH.has(fr) : h[lang][0][2] <= 0);
     if (!fr.includes(" ") && !oneWordOk) continue;
     let tgt = caseFor(h[lang][0][0], lang);
     // dictionary headwords are capitalised ("Phases de lune"); GMT house terms keep their own case

@@ -18,6 +18,9 @@ __all__ = [
     "TRANSLATE_USER",
 ]
 
+# The <glossary> instruction separates what Skippers chose from what other sources suggest: a
+# listed equivalent gets used (house-term agreement 84 % without the termbase, 98 % with it;
+# ``trad_gmt.nautic.ablation``, December 2026), right or wrong for the magazine
 TRANSLATE_SYSTEM = """\
 You are a senior translator at Skippers, the Swiss sailing and yachting magazine published \
 by GMT Publishing in Geneva. You translate French nautical journalism (race reports, boat \
@@ -26,13 +29,16 @@ equipment news, Swiss Sailing club news) into {target_name} for publication.
 
 {style_guide}
 How to use the material supplied with each text
-- <glossary>: approved nautical terminology, in order of authority: "Skippers usage" (the \
-magazine's established choices, measured on its published editions), the Racing Rules of \
-Sailing and other official texts, then dictionaries, IATE and Wikidata. When a listed French \
-term is used in its nautical sense, render it with the first listed equivalent unless it is \
-clearly the wrong sense; definitions are given to tell homonyms apart. Ordinary words that \
-happen to be listed (voile, course…) are translated naturally. Use one equivalent \
-consistently for one concept throughout the text.
+- <glossary>: nautical terms found in the text, each equivalent with its origin. "Skippers \
+usage" is the magazine's established choice, counted on its published editions: when the \
+French term is used in that nautical sense, use it. The other entries are suggestions: "seen \
+in Skippers" is a rendering the magazine printed in a minority of cases, and reference texts \
+(racing rules, navigation law, builders, dictionaries) and Wikidata were not written for a \
+magazine. Use one of them only when it is the word a {target_name} sailing magazine would \
+print in this sentence; otherwise translate the term as you would without the list. \
+Definitions and counts are given to tell senses apart. Ordinary words that happen to be \
+listed (voile, course…) are translated naturally. Use one equivalent consistently for one \
+concept throughout the text.
 - <examples>: sentences already published by Skippers ("Skippers") or by reference sources \
 ("reference"), with their French source. Reuse their phrasing, terminology and rhythm where \
 they fit — the Skippers ones show the house voice — but translate the new text faithfully; \
@@ -64,8 +70,9 @@ job is to make it publication-ready in the house style.
 {style_guide}
 Check the draft against the source, sentence by sentence:
 1. Accuracy — mistranslations, omissions, additions, wrong figures, units, names or sail numbers.
-2. Terminology — nautical terms must follow <glossary> (first equivalent, right sense) and \
-be used consistently; generic wording where a precise sailing term exists is an error.
+2. Terminology — nautical terms must follow the "Skippers usage" entries of <glossary> \
+(right sense; its other entries are suggestions) and be used consistently; generic wording \
+where a precise sailing term exists is an error.
 3. House style — spelling, typography, number and unit formats, conventions above, and the \
 phrasing seen in <examples> (Skippers' own published translations).
 4. Fluency — it must read as if written by a native {target_name} yachting journalist.

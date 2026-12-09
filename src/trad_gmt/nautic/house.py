@@ -7,6 +7,8 @@ magazine: ``n`` of ``of`` French–German sentence pairs of issues 92–100 with
 the German. They rank first in the termbase (priority 0), before the automatic Skippers usage.
 
 ``WRONG`` removes equivalents from other sources that the review showed to be wrong for Skippers.
+The outside equivalents that Skippers' own pairs contradict are found by counting, at every
+export (``trad_gmt.nautic.terms.contradicted``).
 """
 
 from trad_gmt.mt.glossary import term_key
@@ -29,6 +31,10 @@ HOUSE: list[tuple[str, str, int, int]] = [
     ("grand-voile", "Grosssegel", 13, 25),  # "Gross" 5
     ("GV", "Grosssegel", 5, 7),
     ("kitesurf", "Kitesurfen", 8, 14),  # "Kite" 2
+    # counted on print and skippers.ch (issues 99–101 held out) after the ablation of December
+    # 2026 showed the desk writing German Skippers does not print
+    ("cockpit avant", "vorderes Cockpit", 6, 7),  # the automatic "Buglounge" 0
+    ("plateforme de bain", "Badeplattform", 8, 8),  # the reference texts' "Badedeck" 0
 ]
 
 # (French term, German equivalent) pairs to drop from every other source
@@ -39,6 +45,15 @@ WRONG: set[tuple[tuple[str, ...], str]] = {
     (term_key("grand-voile"), "Gross"),
     (term_key("GV"), "Gross"),
     (term_key("kitesurf"), "Kite"),
+    # attested inside other words too, and not Skippers' choice: "motorisation" → Motoren 3,
+    # Antrieb 2, Motorisierung 1 ("Motor" only in "Verbrennungsmotor"…); "aile" → Flügel 3,
+    # Wing 3, Flügelsegel 2; "multicoque" → Multihull 4, Katamaran 3, Trimaran 1 (the style
+    # guide says how to choose; "Mehrrumpf" alone is no word)
+    (term_key("motorisation"), "Motor"),
+    (term_key("aile"), "Segel"),
+    (term_key("multicoque"), "Katamaran"),
+    (term_key("multicoque"), "Mehrrumpf"),
+    (term_key("cockpit avant"), "Buglounge"),
 }
 
 

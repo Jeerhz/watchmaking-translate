@@ -25,20 +25,33 @@ import pandas as pd
 from pydantic import BaseModel
 
 from trad_gmt.mt.export import APP_DATA, english_glossary
-from trad_gmt.mt.glossary import Glossary, generic_words_from
+from trad_gmt.mt.glossary import Glossary, generic_words_from, term_key
 from trad_gmt.mt.textnorm import EN_STOPWORDS, FR_STOPWORDS, generic_english
 from trad_gmt.nautic import house, prompts, style
 from trad_gmt.nautic.skippers import TEST_ISSUE
 from trad_gmt.nautic.store import available, load
+from trad_gmt.nautic.terms import contradicted
 from trad_gmt.text import guess_lang
 
 log = logging.getLogger(__name__)
 
 OUT = APP_DATA / "bundle-nautic.json.gz"
 HOUSE = "skippers"
+# skippers.ch (``trad_gmt.nautic.web``). Where its articles are also in print the German is the
+# print translation (181 of 207 sentences identical, the rest extraction differences), so its
+# pairs count as Skippers usage when the termbase is checked. They stay out of the memory:
+# 2,400 more house pairs changed nothing in the German (chrF −0.2 ± 0.5 on 40 passages, same
+# house terms; ``trad_gmt.nautic.ablation``), the older web articles print „…“, and the web
+# English is in American spelling (meters 18, metre 1; organiz- 20, organis- 0) against the
+# desk's British house style
+WEB = "skippersweb"
+# a rendering Skippers printed in a minority of the sentences with the French term (priority 1
+# of ``trad_gmt.nautic.terms``): shown to the model as a suggestion, not as the house choice
+SEEN = "skippers_seen"
 # how each termbase / sentence source is named to the model and on screen
 SOURCE_LABELS: dict[str, str] = {
     "skippers": "Skippers usage",
+    SEEN: "seen in Skippers",
     "reference": "reference texts",
     "wikidata": "Wikidata",
 }
@@ -76,7 +89,24 @@ def load_segments(hold_out: list[str] | None = None) -> pd.DataFrame:
     df["de"] = df.de.map(lambda t: t.replace("ß", "ss") if isinstance(t, str) else t)
     df["issue"] = df.doc_id.map(lambda d: d.split(":")[1] if d.startswith(f"{HOUSE}:") else None)
     df["held_out"] = df.issue.isin(hold_out or [TEST_ISSUE])
+    # a web article that shares a sentence with a held-out issue is that issue's article
+    held = set(df.fr[df.held_out].dropna().map(_plain))
+    web = df.source == WEB
+    leaked = set(df.doc_id[web & df.fr.map(lambda t: isinstance(t, str) and _plain(t) in held)])
+    df.loc[web & df.doc_id.isin(leaked), "held_out"] = True
     return df
+
+
+def _plain(t: str) -> str:
+    return re.sub(r"\W+", " ", t.lower()).strip()
+
+
+def house_pairs(df: pd.DataFrame) -> pd.DataFrame:
+    """Skippers' own French–German pairs outside the held-out issues: print, and the website."""
+    return df[df.source.isin([HOUSE, WEB]) & ~df.held_out].dropna(subset=["fr", "de"])
+
+
+_YACHT = re.compile(r"^Yacht(?!ing)(?=$|[a-zäöü])|(?<=[a-zäöü])yacht(?=en$|$)")
 
 
 def load_terms() -> list[dict]:
@@ -92,12 +122,40 @@ def load_terms() -> list[dict]:
             for lang in ("en", "de"):
                 if r[lang] and re.search(r"\b(?:und|and|et|oder|or|ou)\b", r[lang]):
                     r[lang] = None
+        if r["source"] != HOUSE and r["de"]:
+            # Skippers prints "Jacht" for the common noun (Segeljacht 9, Segelyacht 0, Motorjacht
+            # 2, Motoryacht 0); names keep their Y ("Yacht Club", "Yachting")
+            # and ss, never ß (Wikidata's "Außenbordmotor")
+            de = _YACHT.sub(lambda m: "Jacht" if m.group(0)[0] == "Y" else "jacht", r["de"])
+            r["de"] = de.replace("ß", "ss")
         if not house.keep(r):
             r["de"] = None
             if not r["en"]:
                 continue
         out.append(r)
     return out + house.terms()
+
+
+def audited(rows: list[dict], own: pd.DataFrame) -> list[dict]:
+    """The term rows without the outside German that Skippers' own pairs contradict, and with
+    Skippers' minority renderings marked as such."""
+    wrong = contradicted(rows, own)
+    log.info(
+        "nautic termbase: %d outside German equivalents Skippers does not use: %s",
+        len(wrong),
+        ", ".join(f"{' '.join(k)} → {de} ({n}/{of})" for (k, de), (n, of) in sorted(wrong.items())),
+    )
+    out = []
+    for r in rows:
+        r = dict(r)
+        if r["source"] == HOUSE and r.get("priority"):
+            r["source"] = SEEN
+        elif r["de"] and (term_key(r["fr"] or ""), r["de"]) in wrong:
+            r["de"] = None
+            if not r["en"]:
+                continue
+        out.append(r)
+    return out
 
 
 def _clean(t: object) -> bool:
@@ -139,8 +197,8 @@ def rows(d: pd.DataFrame, a: str, b: str) -> list[list[str]]:
 
 
 def memory(df: pd.DataFrame, a: str, b: str, cfg: NauticExport) -> dict[str, list[list[str]]]:
-    """a → b pools: Skippers' own pairs as "style", every other source as "domain"."""
-    d = pairs(df[~df.held_out], a, b, cfg)
+    """a → b pools: Skippers' own print pairs as "style", every other source as "domain"."""
+    d = pairs(df[~df.held_out & (df.source != WEB)], a, b, cfg)
     out: dict[str, list[list[str]]] = {}
     house = d[d.source == HOUSE]
     if len(house):
@@ -226,13 +284,14 @@ def glossary(terms: list[dict], french: list[str]) -> list[dict]:
 def export(cfg: NauticExport | None = None) -> Path:
     cfg = cfg or NauticExport()
     df = load_segments(cfg.hold_out)
-    terms = load_terms()
+    terms = audited(load_terms(), house_pairs(df))
     log.info("nautic: %d segments, %d term rows, sources %s", len(df), len(terms), available())
     french = df.fr.dropna().tolist()
     gloss = glossary(terms, french)
 
-    en_fr = pairs(df[~df.held_out], "en", "fr", cfg)
-    en_de = pairs(df[~df.held_out], "en", "de", cfg)
+    kept = df[~df.held_out & (df.source != WEB)]
+    en_fr = pairs(kept, "en", "fr", cfg)
+    en_de = pairs(kept, "en", "de", cfg)
     generic_en = generic_english(df.en.dropna().tolist()) if df.en.notna().any() else frozenset()
     bundle = {
         "prompts": {

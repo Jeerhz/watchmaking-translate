@@ -1,7 +1,10 @@
+import pandas as pd
+
+from trad_gmt.mt.glossary import term_key
 from trad_gmt.nautic.casebook import cases
-from trad_gmt.nautic.export import _prose
+from trad_gmt.nautic.export import _YACHT, _prose
 from trad_gmt.nautic.skippers import _lang, _number
-from trad_gmt.nautic.terms import _in_german
+from trad_gmt.nautic.terms import _in_german, contradicted
 
 
 def test_issue_files() -> None:
@@ -18,6 +21,36 @@ def test_german_match_at_word_edges() -> None:
     assert _in_german("Segel", "das grosssegel ist neu")  # compound head
     assert _in_german("Gross", "das grosssegel ist neu")  # compound start
     assert not _in_german("ross", "das grosssegel ist neu")
+
+
+def test_outside_german_skippers_does_not_use() -> None:
+    rows = [
+        {"source": "wikidata", "fr": "bout", "de": "Tau"},
+        {"source": "reference", "fr": "bout", "de": "Leine"},
+        {"source": "skippers", "fr": "bout", "de": "Tau"},  # Skippers' own rows are not judged
+        {"source": "reference", "fr": "étai", "de": "Stag"},  # too rare in Skippers to judge
+    ]
+    pairs = pd.DataFrame(
+        {
+            "fr": ["Il lance un bout.", "Le bout casse.", "Un bout traîne.", "Ce bout est neuf."],
+            "de": ["Er wirft eine Leine.", "Die Leine reisst.", "Eine Leine hängt.", "Neu."],
+        }
+    )
+    assert contradicted(rows, pairs) == {(term_key("bout"), "Tau"): (0, 4)}
+
+
+def test_jacht_for_the_common_noun() -> None:
+    def spell(t: str) -> str:
+        return _YACHT.sub(lambda m: "Jacht" if m.group(0)[0] == "Y" else "jacht", t)
+
+    assert [spell(t) for t in ("Motoryacht", "Yacht", "Yachthafen", "Segelyachten")] == [
+        "Motorjacht",
+        "Jacht",
+        "Jachthafen",
+        "Segeljachten",
+    ]
+    assert spell("Yacht Club") == "Yacht Club"
+    assert spell("Yachting") == "Yachting"
 
 
 def test_prose_filter() -> None:

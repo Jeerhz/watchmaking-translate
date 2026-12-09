@@ -241,6 +241,46 @@ def attest(found: list[dict], df: pd.DataFrame, cfg: TermsConfig) -> list[TermEn
     return entries
 
 
+def contradicted(
+    rows: list[dict], df: pd.DataFrame, min_seen: int = 4, max_share: float = 0.2
+) -> dict[tuple[tuple[str, ...], str], tuple[int, int]]:
+    """German equivalents from outside sources (official texts, dictionaries, Wikidata) that
+    Skippers does not use: the French term is in at least ``min_seen`` of the magazine's
+    sentence pairs and the German in under ``max_share`` of them ("bout" → "Tau" 0 of 22,
+    "prise" → "Prisenrecht" 0 of 17, "croisière" → "Kreuzfahrt" 14 of 123). Returns
+    (French key, German) → (pairs with the German, pairs with the French term).
+
+    ``max_share`` is the share a rendering needs to count as seen in Skippers at all
+    (``TermsConfig.min_share``); a right term is found in about half of its pairs, the German
+    edition being a free translation. The ablation of December 2026
+    (``trad_gmt.nautic.ablation``) showed why this matters: the termbase is the one part of the
+    desk whose effect on the German can be measured, because a listed equivalent gets used."""
+    cands: dict[tuple[str, ...], set[str]] = defaultdict(set)
+    for r in rows:
+        if r["source"] != "skippers" and r.get("fr") and r.get("de"):
+            key = term_key(r["fr"])
+            if key and len(key) <= 6:
+                cands[key].add(r["de"])
+    lengths = {len(k) for k in cands}
+    seen: Counter[tuple[str, ...]] = Counter()
+    used: Counter[tuple[tuple[str, ...], str]] = Counter()
+    for fr, de in zip(df.fr, df.de, strict=True):
+        toks = tokens(fr)
+        grams = {tuple(toks[i : i + n]) for n in lengths for i in range(len(toks) - n + 1)}
+        low = _de_norm(de)
+        for key in grams & cands.keys():
+            seen[key] += 1
+            for cand in cands[key]:
+                used[key, cand] += _in_german(cand, low)
+    return {
+        (key, cand): (used[key, cand], seen[key])
+        for key, group in cands.items()
+        if seen[key] >= min_seen
+        for cand in group
+        if used[key, cand] < max_share * seen[key]
+    }
+
+
 def collect(cfg: TermsConfig | None = None, wait: bool = True) -> Path:
     state = json.loads(STATE.read_text(encoding="utf-8"))
     cfg = cfg or TermsConfig(**state.get("config", {}))

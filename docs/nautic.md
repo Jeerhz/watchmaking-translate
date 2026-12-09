@@ -11,14 +11,18 @@ chosen on the desk's first page.
 |---|---|---|---|---|
 | Skippers issues 92–101 (client PDFs) | FR ↔ DE | 8,085 aligned sentence pairs; issue 101 held out | House examples (French → German), Skippers usage terms, Compare passages | Client data, internal only |
 | Skippers usage terms | FR → DE | ~500 renderings from 1,212 proposed terms | Termbase, first rank | Derived from the above |
+| skippers.ch (500 of its ~10,000 French articles, sampled evenly; 195 have a German version, 18 an English one) | FR ↔ DE, some EN | 2,478 French–German and 469 French–English sentence pairs | Checking the termbase against Skippers usage (not the memory, see the third round) | Client data, internal only |
 | Swiss navigation law, Fedlex (ONI, LNI, Lake Geneva and Lake Constance rules, engines, Lake Maggiore convention) | FR ↔ DE | 3,173 sentences | Reference examples, Swiss legal and seamanship German | Not protected (Art. 5 CopA) |
 | EU Recreational Craft Directive 2013/53/EU | EN, FR, DE | 1,104 sentences | Reference examples: hull, stability, engines, design categories | Reuse with attribution |
 | World Sailing Case Book 2025–28 (FFVoile translation) | EN ↔ FR | 2,321 sentences | Reference examples: racing rules language | © World Sailing / FFVoile, internal reference only |
 | Beneteau, Jeanneau websites | EN, FR, DE | see `data/nautic/builders` | Reference examples: boat descriptions | © builders, internal reference only |
 | Wikidata, French Wikipedia nautical categories | EN, FR, DE | ~1,000 common-noun concepts | Termbase, last rank | CC0 |
 
-Skippers prints no English edition, so nothing shows how Skippers itself writes English: English
-comes from the reference texts and Wikidata, and the English style guide is not measured.
+Skippers prints no English edition. The only Skippers English is on skippers.ch, for about one
+article in 25, and it is in American spelling (meters 18, metre 1; organiz- 20, organis- 0;
+"September 9") where the desk writes British English: it is not used until Skippers says which
+they want. English comes from the reference texts and Wikidata, and the English style guide is
+not measured.
 
 Considered and left out: yacht.de (reuse forbidden), mobilesport.ch and the Stirling EN–FR
 sailing dictionary (non-commercial licences), the full French racing rules (sold by subscription
@@ -52,6 +56,8 @@ commercial use).
 uv run trad-gmt nautic collect [skippers wikidata-nautic fedlex eulaw casebook builders]
 uv run trad-gmt nautic terms submit | collect             # Skippers usage (Claude batch)
 uv run trad-gmt nautic reference-terms submit | collect   # reference usage (Claude batch)
+uv run trad-gmt nautic web crawl --limit 500              # skippers.ch articles (cached, resumable)
+uv run trad-gmt nautic collect skippersweb                # … aligned
 uv run trad-gmt nautic export --push                      # bundle → private Hub dataset
 ```
 
@@ -119,6 +125,47 @@ uv run trad-gmt nautic review translate --full --name full-101-before --issue 10
 - checked and rejected: "der Final" (Skippers writes "Finale", 17 to 0), race marks as "Boje",
   SailGP "Events", storm names in «». A first IMOCA rule ("der IMOCA", from a count that mixed
   in the dative "der IMOCA-Klasse") was wrong: the held-out passages caught it.
+
+## What each part contributes (third round, December 2026)
+
+`trad_gmt.nautic.ablation`: the same 40 passages of issues 99–101 through variants of the desk
+(Claude's draft, effort low; memory and termbase without those issues), each compared with the
+baseline by paired bootstrap on chrF and by its use of the termbase. $11.40 of Claude credit.
+
+| Variant | chrF | vs baseline (95 % interval) | House terms as in Skippers |
+|---|---|---|---|
+| Desk as it was (baseline) | 57.7 | | 91 of 93 |
+| Effort high | 57.5 | −0.1 (−0.7 to +0.4) | 90 |
+| No examples | 57.7 | +0.1 (−0.6 to +0.8) | 91 |
+| No termbase | 57.6 | −0.0 (−0.7 to +0.7) | 78 |
+| No style guide | 57.2 | −0.4 (−1.0 to +0.2) | 91 |
+| None of the three | 56.8 | −0.8 (−1.6 to −0.0) | 77 |
+| DeepL alone | 56.5 | −1.2 (−2.1 to −0.2) | 85 |
+| Audited termbase (new baseline) | 57.7 | +0.1 (−0.6 to +0.7) | 91 |
+| … with skippers.ch German in the memory | 57.6 | −0.2 (−0.7 to +0.3) | 91 |
+| … on Claude Sonnet 5.5 | 56.1 | −1.6 (−2.5 to −0.9) | 89 |
+| … on Claude Haiku 5.5 | 55.5 | −2.3 (−3.2 to −1.4) | 89 |
+| … on Claude Fable 5.2 | 57.4 | −0.4 (−1.0 to +0.4) | 90 |
+
+- chrF cannot steer further tuning. Skippers' German is a free, condensed translation (7 %
+  shorter than a faithful one) and the PDF passages are noisy, so no single component moves
+  chrF and all three together are worth 0.8 points.
+- The termbase is the one part with a measurable effect: a listed equivalent gets used (78 →
+  91 of 93). So a wrong entry does measurable harm. Where Skippers wrote something else, the
+  desk wrote the listed German of an outside source 16 times, against 8 with no termbase at all
+  ("plateforme" → "Deck", "bout" → "Tau", "en cours de route" → "in Fahrt", "Motoryacht").
+- The audit, now part of every export: an outside German equivalent is dropped when Skippers'
+  own pairs (print and skippers.ch) have the French term in at least 4 sentences and the German
+  in under 20 % of them (about 190 dropped: "prise" → "Prisenrecht" 0 of 17, "croisière" →
+  "Kreuzfahrt" 14 of 123, "cap" → "ellipsoidisches Azimut" 0 of 69); Skippers' minority
+  renderings are labelled "seen in Skippers" and, like the other sources, are suggestions for
+  the translator and the editor (only "Skippers usage" binds); outside German is spelt as
+  Skippers prints it (Motorjacht, Aussenbordmotor); DeepL is given Skippers' renderings only;
+  house terms "vorderes Cockpit" (6 of 7, "Buglounge" 0) and "Badeplattform" (8 of 8).
+- Result: 16 → 8 outside terms written against Skippers, same 91 of 93, same chrF; on 40
+  other passages chrF 57.6 → 57.7 and 116 → 117 of 120.
+- Unchanged, because nothing measured supports a change: the model (Opus 5.5), the examples
+  and their number, the style guide. Effort low drafts as well as high by both measures.
 
 ## Measured so far
 

@@ -196,9 +196,9 @@ app.add_typer(nautic_app, name="nautic")
 
 
 def _nautic_collectors() -> dict[str, Callable[[], SourceOutput]]:
-    from trad_gmt.nautic import builders, casebook, eulaw, fedlex, skippers, wikidata
+    from trad_gmt.nautic import builders, casebook, eulaw, fedlex, skippers, web, wikidata
 
-    return {m.NAME: m.collect for m in (skippers, wikidata, fedlex, eulaw, casebook, builders)}
+    return {m.NAME: m.collect for m in (skippers, wikidata, fedlex, eulaw, casebook, builders, web)}
 
 
 @nautic_app.command("collect")
@@ -215,6 +215,19 @@ def nautic_collect(
         out = collectors[name]()
         path = save(out)
         typer.echo(f"{name}: {out.info.n_terms} terms, {out.info.n_segments} segments → {path}")
+
+
+@nautic_app.command("web")
+def nautic_web(
+    action: str = typer.Argument(..., help="crawl (cache skippers.ch articles)"),
+    limit: int = typer.Option(500, help="French articles, spread over the archive (0 = all)"),
+) -> None:
+    """skippers.ch: cache articles in French, German and English (then: collect skippersweb)."""
+    from trad_gmt.nautic import web
+
+    if action != "crawl":
+        raise typer.BadParameter("crawl")
+    typer.echo(web.crawl(limit or None))
 
 
 @nautic_app.command("terms")

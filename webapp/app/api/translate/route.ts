@@ -22,7 +22,8 @@ import { TARGETS, domainOf, isSrc, type Domain, type Src, type Step, type Stream
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-const MODEL = "claude-opus-5-5";
+// DESK_MODEL is for local model comparisons (trad_gmt.nautic.ablation); production leaves it unset
+const MODEL = process.env.DESK_MODEL ?? "claude-opus-5-5";
 const MAX_WORDS = 1600;
 const STEPS: Step[] = ["draft", "diagnose", "repair", "review", "fix"];
 // the key is ANTHROPIC_API_KEY (Vercel) or CLAUDE_API_KEY (the name used in the local .env)
