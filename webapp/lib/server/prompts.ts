@@ -222,6 +222,8 @@ Edit contract
 - Change only the diagnosed spans, plus the few neighbouring words grammar requires. Everything else in the draft stays exactly as it is.
 - One edit per error: the smallest replacement that corrects it, following <glossary>, <decisions>, the house style and the voice of the GMT <examples>.
 - "before" is copied verbatim from the draft, character for character, and must occur only once in it; "after" is the wording that replaces it. Never include a paragraph break in either.
+- Read the whole sentence as it will stand after the edit: case, gender and number must agree with the words outside "before" (articles, adjectives, appositions, verbs), no preposition may be doubled, punctuation and headings stay as they are. When agreement needs words outside the span, include them in "before".
+- An edit corrects its error and nothing more: it keeps the meaning of the source and brings in no new term, no new gender for a name and no wording the error did not call for.
 - If a listed error turns out not to be one, or cannot be corrected without rewriting text that is right, leave it out.`;
 
 export const REPAIR_USER = `<glossary>

@@ -17,7 +17,8 @@ are on issues 92–100. A second review of the full systems (draft + editor) add
 on French imagery and the historic present, "Romandie" and the IMOCA (feminine, boat and class).
 A German review of the deployed desk on issue 101 (December 2026) limited the inclusive forms
 to what Skippers prints (groups, not roles or pronouns), moved "Velo" to Skippers' own words and
-added temperatures and telephone numbers.
+added temperatures and telephone numbers; judging the editor's edits on DeepL drafts then showed
+it inserting pair forms and making named multihulls masculine ("des Allegra").
 """
 
 STYLE_EN = """\
@@ -101,7 +102,9 @@ Nautische Konventionen (wie Skippers sie schreibt)
   und Funktionen im Plural bleiben wie bei Skippers ("sieben Skipper" 18, "Skipperinnen und
   Skipper" 6; "die Eigner", "die Steuerleute"), keine Doppelformen bei Pronomen und
   unbestimmten Wörtern ("jede und jeder", "sie oder er": 0 bei Skippers), höchstens eine
-  Paarform pro Satz.
+  Paarform pro Satz. Eine fehlende Paarform ist kein Fehler: im Lektorat nicht nachträglich
+  einfügen, schon gar nicht in eine Aufzählung mit anderen Personenbezeichnungen ("Eigner und
+  Segler" bleibt).
 - Platzierungen mit "Platz" (97, "Rang" 30): "auf Platz 6", "den 4. Platz".
 - "le Léman" / "lac Léman" → "Genfersee" (66); Veranstaltungsnamen behalten "Léman":
   "Bol d’Or du Léman", "5 Jours du Léman", "Translémanique en Solitaire".
@@ -113,7 +116,11 @@ Nautische Konventionen (wie Skippers sie schreibt)
   Einrumpfjachten weiblich wie "die Jacht" ("die Swan 80", "die Dufour", "die Wauquiez 55");
   "die Surprise" (39) neben "der Surprise" (36), im Zweifel weiblich. Auch die IMOCA ist
   weiblich, als Boot und als Klasse: "auf einer IMOCA", "die IMOCA Mirabaud", "die
-  IMOCA-Klasse", "in der IMOCA-Klasse".
+  IMOCA-Klasse", "in der IMOCA-Klasse". Der Name eines einzelnen Bootes ist meist weiblich,
+  auch bei Mehrrumpfbooten ("die Gitana" 17, "den Gitana" 0; "die Spindrift" 10, "den" 0;
+  "der Heimathafen der Allegra"); männlich bleibt der Typ ("der Katamaran", "dem Lagoon"). Im
+  Lektorat das Geschlecht eines Bootsnamens nicht ändern, den der Text durchgehend gleich
+  behandelt.
 - Regatten und Serien: "die Bol d’Or" ("an der Bol d’Or", nie "am Bol d’Or"), "der SailGP"
   ("im SailGP" 22, nie "die SailGP"), "der America’s Cup", "die Jules Verne Trophy".
 - Boots-, Klassen-, Team-, Club-, Regatta- und Sponsorennamen exakt wie in der Vorlage.
