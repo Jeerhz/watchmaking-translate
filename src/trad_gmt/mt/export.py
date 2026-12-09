@@ -204,7 +204,12 @@ def english_glossary(
                 continue
             inv = by_key.setdefault(key, {"en": term, "key": list(key), "cands": {}})
             inv["cands"].setdefault(
-                tuple(e["key"]), {"row": [e["fr"], source, priority, definition], "de": e["de"]}
+                tuple(e["key"]),
+                {
+                    "row": [e["fr"], source, priority, definition],
+                    "de": e["de"],
+                    "house_en": any(t[2] <= 0 for t in e["en"]),
+                },
             )
 
     def grams(toks: list[str]) -> set[tuple[str, ...]]:
@@ -253,21 +258,25 @@ def english_glossary(
             dropped += 1
             continue
         cands.sort(key=lambda x: (x[1]["row"][2] > 0, -x[0], x[1]["row"][2]))
-        de: dict[str, tuple[int, list]] = {}
+        # a German house rule is kept unattested, but when its entry has an English house rule
+        # too, only with that English: GMT's "remontage → winding | Aufzug" says nothing about
+        # Berner's "remontage → assembly" (Skippers' German has no English house rule beside it)
+        de: dict[str, tuple[int, list, bool]] = {}
         for _, c in cands:
             for row in c["de"]:
-                de.setdefault(row[0].lower(), (both_de.get((key, row[0]), 0), row))
+                house = row[2] <= 0 and (c["row"][2] <= 0 or not c["house_en"])
+                de.setdefault(row[0].lower(), (both_de.get((key, row[0]), 0), row, house))
         rows = list(de.values())
         if seen_de[key] >= min_seen:
             floor = seen_de[key] * min_share
-            rows = [(n, r) for n, r in rows if n >= floor or r[2] <= 0]
-        rows.sort(key=lambda x: (x[1][2] > 0, -x[0]))  # stable: dictionary order on ties
+            rows = [(n, r, h) for n, r, h in rows if n >= floor or h]
+        rows.sort(key=lambda x: (not x[2], -x[0]))  # stable: dictionary order on ties
         out.append(
             {
                 "en": inv["en"],
                 "key": inv["key"],
                 "fr": [c["row"] for _, c in cands],
-                "de": [r for _, r in rows],
+                "de": [r for _, r, _ in rows],
             }
         )
     log.info("English-keyed termbase: %d keys (%d dropped: pair not attested)", len(out), dropped)

@@ -169,3 +169,38 @@ def test_translator_two_passes_request_shape() -> None:
     assert "cadran → dial [FHH]" in user and "EN: The dial is blue." in user
     assert '<draft lang="en">\nDraft.\n</draft>' in review["messages"][0]["content"]
     assert "British spelling" in draft["system"][0]["text"]
+
+
+def test_english_termbase_keeps_a_german_house_rule_with_its_own_english():
+    import pandas as pd
+
+    from trad_gmt.mt.export import english_glossary
+
+    glossary = [
+        {
+            "fr": "remontage",
+            "key": ["remontage"],
+            "en": [["winding", "gmt", 0, None], ["assembly", "berner", 1, "I. assembling"]],
+            "de": [["Aufzug", "gmt", 0, None], ["Zusammenbau", "berner", 1, "I. Zusammensetzen"]],
+        },
+        # Skippers: a German house rule with no English house rule beside it stays everywhere
+        {
+            "fr": "spi",
+            "key": ["spi"],
+            "en": [["spinnaker", "ref", 1, None]],
+            "de": [["Spi", "skippers", 0, None]],
+        },
+    ]
+    french = pd.DataFrame(
+        {"en": ["The assembly of the movement."] * 30, "fr": ["Le remontage du mouvement."] * 30}
+    )
+    german = pd.DataFrame(
+        {"en": ["The assembly of the movement."] * 30, "de": ["Der Zusammenbau des Werks."] * 30}
+    )
+    out = {
+        e["en"]: [r[0] for r in e["de"]]
+        for e in english_glossary(glossary, french, german, frozenset())
+    }
+    assert out["winding"] == ["Aufzug", "Zusammenbau"]
+    assert out["assembly"] == ["Zusammenbau"]
+    assert out["spinnaker"] == ["Spi"]

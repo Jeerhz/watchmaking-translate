@@ -153,6 +153,9 @@ HOUSE_TERMS: tuple[dict[str, str], ...] = (
     {"fr": "petite seconde", "en": "small seconds", "de": "kleine Sekunde"},
     # "self-winding" 1,511 vs "automatic winding" 278; Automatikaufzug 19 vs Selbstaufzug 0
     {"fr": "remontage automatique", "en": "self-winding", "de": "Automatikaufzug"},
+    # "remontage" alone: "winding" 1,074 vs "assembly" 18 in GMT and WorldTempus; Aufzug 57 vs
+    # Zusammenbau 2. FH Berner lists only the assembly sense, which stays second for servicing texts
+    {"fr": "remontage", "en": "winding", "de": "Aufzug"},
     # "limited edition" 1,733 vs "limited series" 537; limitierte Auflage 9 vs Serie 5
     {"fr": "série limitée", "en": "limited edition", "de": "limitierte Auflage"},
     {"fr": "édition limitée", "en": "limited edition", "de": "limitierte Auflage"},

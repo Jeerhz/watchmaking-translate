@@ -34,6 +34,7 @@ WATCH_WORDS = frozenset(
 )
 # Context-dependent or translated inconsistently by GMT itself: soft hints only.
 NEVER_HARD = frozenset("platine fond index spiral ancre soleil épaisseur chronométrage".split()) | {
+    "remontage",  # winding, but assembly when a watch is serviced (a GMT house term, soft only)
     "pièce unique",
     "pièces uniques",
     "chronographe mécanique",
@@ -124,7 +125,8 @@ def glossary_entries(
         if " " in fr or fr in WATCH_WORDS:
             out.setdefault(fr, _case(t.tgt, lang))
     for h in HOUSE_TERMS:
-        out[h["fr"].lower()] = h[lang]
+        if h["fr"].lower() not in NEVER_HARD:
+            out[h["fr"].lower()] = h[lang]
     if lang == "de":
         out = {k: v.replace("ß", "ss") for k, v in out.items()}  # the FR→DE dictionary serves DE-CH
     return out
