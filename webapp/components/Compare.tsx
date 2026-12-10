@@ -69,7 +69,6 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
   const [blind, setBlind] = useState(true);
   const [rater, setRater] = useState("");
   const [have, setHave] = useState<{ deepl: boolean; open: boolean }>({ deepl: false, open: false });
-  const [deeplOff, setDeeplOff] = useState<string | null>(null); // set up, but no characters left
 
   const [runSrc, setRunSrc] = useState<{ text: string; src: Src; sample: Sample | null; langs: Lang[]; terms: TermHit[] } | null>(null);
   const [order, setOrder] = useState<Record<Lang, string[]>>(perLang(() => []));
@@ -113,10 +112,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
       })
       .catch(() => undefined);
     Promise.all([fetch("/api/deepl").then(json), domain === "watch" ? fetch("/api/open-mt").then(json) : null])
-      .then(([d, o]) => {
-        setHave({ deepl: Boolean(d?.available), open: Boolean(o?.configured) });
-        setDeeplOff(d?.configured && !d.available ? d.reason : null);
-      })
+      .then(([d, o]) => setHave({ deepl: Boolean(d?.available), open: Boolean(o?.configured) }))
       .catch(() => undefined);
   }, [domain]);
 
@@ -365,7 +361,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
                 <span className="label" style={{ minWidth: 190 }}>
                   {title}
                 </span>
-                {list.filter((c) => !c.system || worksFrom(c.system, "fr", domain) || worksFrom(c.system, "en", domain)).map((c) => (
+                {list.filter((c) => (c.needs !== "deepl" || have.deepl) && (!c.system || worksFrom(c.system, "fr", domain) || worksFrom(c.system, "en", domain))).map((c) => (
                   <label key={c.id} className="check" title={c.id === "gmt" ? `What ${info.magazine} printed in that language (passages only), hidden among the systems` : c.help} style={{ opacity: usable(c) ? 1 : 0.45 }}>
                     <input type="checkbox" checked={Boolean(chosen[c.id]) && usable(c)} disabled={running || !usable(c)} onChange={(e) => setChosen((x) => ({ ...x, [c.id]: e.target.checked }))} />{" "}
                     {g === 1 ? candidateLabel(c.id, domain).replace(/^Claude \+ editor, /, "").replace(/^Claude, /, "").replace(/^Claude \+ previous/, "previous") : candidateLabel(c.id, domain)}
@@ -373,11 +369,6 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
                 ))}
               </div>
             ))}
-            {deeplOff && (
-              <p className="muted small" style={{ margin: 0 }}>
-                DeepL is off: {deeplOff}. The systems that use it are greyed out.
-              </p>
-            )}
             <div className="row" style={{ gap: "6px 16px" }}>
               <span className="label" style={{ minWidth: 190 }}>
                 Languages
