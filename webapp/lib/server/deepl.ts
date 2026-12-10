@@ -19,6 +19,35 @@ export const DEEPL = {
   plan: KEY.endsWith(":fx") ? "free" : "pro",
 };
 
+/** Below this many characters left, DeepL is switched off: a passage costs a few thousand. */
+const RESERVE = 5000;
+const USAGE_TTL_MS = 10 * 60 * 1000;
+let usage: { at: number; used: number; limit: number } | null = null;
+
+export type DeepLStatus = { available: boolean; reason: string | null; used: number | null; limit: number | null };
+
+function statusOf({ used, limit }: { used: number; limit: number }): DeepLStatus {
+  if (limit - used >= RESERVE) return { available: true, reason: null, used, limit };
+  const fmt = (n: number) => n.toLocaleString("en");
+  return { available: false, reason: `DeepL’s character quota is used up (${fmt(used)} of ${fmt(limit)})`, used, limit };
+}
+
+/** Whether DeepL can take a passage: /v2/usage (costs no characters), checked every ten minutes.
+ * If the check itself fails, DeepL stays available and a 456 on translation switches it off. */
+export async function deeplStatus(): Promise<DeepLStatus> {
+  if (!KEY) return { available: false, reason: "DeepL is not set up", used: null, limit: null };
+  if (!usage || Date.now() - usage.at > USAGE_TTL_MS) {
+    try {
+      const res = await fetch(`${BASE}/v2/usage`, { headers: { authorization: `DeepL-Auth-Key ${KEY}` }, cache: "no-store" });
+      if (res.ok) {
+        const d = (await res.json()) as { character_count: number; character_limit: number };
+        usage = { at: Date.now(), used: d.character_count, limit: d.character_limit };
+      }
+    } catch {}
+  }
+  return usage ? statusOf(usage) : { available: true, reason: null, used: null, limit: null };
+}
+
 /** EN common nouns lower-case; German nouns keep their capital. */
 function caseFor(tgt: string, lang: Lang): string {
   return lang === "en" && /^[A-Z][a-z]/.test(tgt) && !/^(Arabic|Roman|Maltese|Gregorian|Swiss|GMT|Geneva)/.test(tgt)
@@ -161,7 +190,10 @@ export async function translateDeepL(req: DeepLRequest, signal: AbortSignal): Pr
     body: JSON.stringify(req.body),
     signal,
   });
-  if (res.status === 456) throw new Error("DeepL character quota exhausted for this billing period.");
+  if (res.status === 456) {
+    usage = { at: Date.now(), used: usage?.limit ?? 1, limit: usage?.limit ?? 1 };
+    throw new Error("DeepL’s character quota is used up.");
+  }
   if (!res.ok) throw new Error(`DeepL error ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = (await res.json()) as { translations: { text: string; billed_characters?: number }[] };
   return { text: data.translations[0].text, billed: data.translations[0].billed_characters ?? 0 };

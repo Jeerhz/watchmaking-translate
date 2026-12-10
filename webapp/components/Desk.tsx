@@ -96,6 +96,7 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
   const [runs, setRuns] = useState<Record<Lang, LangRun>>(perLang(() => emptyRun()));
   const [editing, setEditing] = useState<Record<Lang, boolean>>(perLang(() => false));
   const [have, setHave] = useState<{ deepl: boolean; open: boolean }>({ deepl: false, open: false });
+  const [deeplOff, setDeeplOff] = useState<string | null>(null); // set up, but no characters left
   const [ran, setRan] = useState<{ text: string; src: Src; analysis: Analysis; dropped: Dropped[]; effort: Effort } | null>(null);
   const [pruning, setPruning] = useState(false);
   const [showParams, setShowParams] = useState(false);
@@ -118,8 +119,9 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
     fetch(`/api/analyze?domain=${domain}`).then(json).then(setStats).catch(() => undefined);
     Promise.all([fetch("/api/deepl").then(json), domain === "watch" ? fetch("/api/open-mt").then(json) : null])
       .then(([d, o]) => {
-        setHave({ deepl: Boolean(d?.configured), open: Boolean(o?.configured) });
-        if (!d?.configured) setSystem("claude");
+        setHave({ deepl: Boolean(d?.available), open: Boolean(o?.configured) });
+        setDeeplOff(d?.configured && !d.available ? d.reason : null);
+        if (!d?.available) setSystem("claude");
       })
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per domain
@@ -361,6 +363,7 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
             </div>
             <p className="muted small" style={{ margin: 0 }}>
               {SYSTEMS.find((s) => s.id === system)?.help}.
+              {deeplOff && ` DeepL is off: ${deeplOff}, so Claude drafts and edits.`}
               {domain === "watch" && src === "en" && " From English, the termbase is read from its English side and DeepL runs without the GMT glossary; this direction has not been measured yet."}
               {domain === "nautic" && " Nautism: German is Skippers’ German (standard German in the magazine’s spelling: ss, «…»). DeepL gets term instructions from the nautical termbase and the surrounding paragraphs; Skippers’ own translations exist for French → German only."}
             </p>

@@ -69,6 +69,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
   const [blind, setBlind] = useState(true);
   const [rater, setRater] = useState("");
   const [have, setHave] = useState<{ deepl: boolean; open: boolean }>({ deepl: false, open: false });
+  const [deeplOff, setDeeplOff] = useState<string | null>(null); // set up, but no characters left
 
   const [runSrc, setRunSrc] = useState<{ text: string; src: Src; sample: Sample | null; langs: Lang[]; terms: TermHit[] } | null>(null);
   const [order, setOrder] = useState<Record<Lang, string[]>>(perLang(() => []));
@@ -112,7 +113,10 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
       })
       .catch(() => undefined);
     Promise.all([fetch("/api/deepl").then(json), domain === "watch" ? fetch("/api/open-mt").then(json) : null])
-      .then(([d, o]) => setHave({ deepl: Boolean(d?.configured), open: Boolean(o?.configured) }))
+      .then(([d, o]) => {
+        setHave({ deepl: Boolean(d?.available), open: Boolean(o?.configured) });
+        setDeeplOff(d?.configured && !d.available ? d.reason : null);
+      })
       .catch(() => undefined);
   }, [domain]);
 
@@ -369,6 +373,11 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
                 ))}
               </div>
             ))}
+            {deeplOff && (
+              <p className="muted small" style={{ margin: 0 }}>
+                DeepL is off: {deeplOff}. The systems that use it are greyed out.
+              </p>
+            )}
             <div className="row" style={{ gap: "6px 16px" }}>
               <span className="label" style={{ minWidth: 190 }}>
                 Languages
