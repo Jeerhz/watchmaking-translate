@@ -20,7 +20,8 @@ to what Skippers prints (groups, not roles or pronouns), moved "Velo" to Skipper
 added temperatures and telephone numbers; judging the editor's edits on DeepL drafts then showed
 it inserting pair forms and making named multihulls masculine ("des Allegra"). A last round
 judged both systems MQM-style and added appositions, pronoun reference, evaluative additions and
-"Mehrrümpfer" / "Einrümpfer" (counted with skippers.ch).
+"Mehrrümpfer" / "Einrümpfer" (counted with skippers.ch), and the editor's checks of Claude's own
+drafts (DeepL off) added "corps mort" / "Mooring" and "édition" → "Ausgabe".
 """
 
 STYLE_EN = """\
@@ -73,7 +74,7 @@ Stimme
   Rennstall"; "Nicht zu vergessen seine Regatta, den Multihull Cup"). Ein Pronomen nur, wenn
   sein Bezug eindeutig ist: nach einem Satz über eine andere Person den Namen wiederholen.
 - Nichts hinzufügen, was die Vorlage nicht sagt, auch keine Wertung ("édition fondatrice" →
-  "erste Austragung", nicht "wegweisende Premiere").
+  "erste Ausgabe", nicht "wegweisende Premiere").
 - Französisches historisches Präsens (Rückblicke, Porträts, Chroniken) im Präteritum
   erzählen, wie Skippers: "Alex Schneiter devient ingénieur" → "Alex Schneiter wurde
   Ingenieur"; "Tudor Team Alinghi décide de repartir de zéro" → "entschied sich, von null
@@ -120,6 +121,11 @@ Nautische Konventionen (wie Skippers sie schreibt)
 - "Suisse romande" → meist "Romandie" (10, "Westschweiz" 6).
 - "chantier" → "Werft" (98); "régate" → "Regatta"; "équipage" → "Crew"; "barreur" →
   "Steuermann"; "au près" → "am Wind"; "en solitaire" → "einhand".
+- "corps mort" (fest verankerte Boje zum Festmachen) → "Mooringboje" oder "Boje" (Skippers:
+  "Boje" 7, "Mooring…" 4); Skippers schreibt auch "Ankerboje" (10), das sonst die Boje über
+  einem Anker meint, daher nicht erste Wahl. "Mooring" immer mit oo (157, "Muring" 0).
+- "édition" einer Regatta oder Veranstaltung → meist "Ausgabe" (69, "Austragung" 17, "Auflage"
+  12): "die 38. Ausgabe des America’s Cup".
 - Geschlecht der Boote wie in der Szene: Katamarane und Trimarane männlich wie "der
   Katamaran" ("dem Lagoon", "des Outremer", "dem D35", "der GC32", "der Lagoon Eighty 2"),
   Einrumpfjachten weiblich wie "die Jacht" ("die Swan 80", "die Dufour", "die Wauquiez 55");
