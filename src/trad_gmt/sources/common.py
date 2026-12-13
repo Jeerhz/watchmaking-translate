@@ -21,7 +21,7 @@ def align_document(
     """
     if "fr" not in paragraphs or len(paragraphs) < 2:
         return []
-    split = {lang: [split_sentences(p) for p in paras] for lang, paras in paragraphs.items()}
+    split = {lang: [split_sentences(p, lang) for p in paras] for lang, paras in paragraphs.items()}
     aligner.warm([s for paras in split.values() for s in paras])
 
     if len({len(p) for p in split.values()}) == 1:

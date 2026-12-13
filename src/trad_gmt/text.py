@@ -105,8 +105,39 @@ def _is_abbreviation(chunk: str) -> bool:
     return last in ABBREVIATIONS or (len(last) == 1 and last.isalpha())
 
 
-def split_sentences(text: str) -> list[str]:
-    """Split a paragraph into sentences, protecting common fr/en/de abbreviations."""
+# German ordinals: "11. Rang", "1. Mai", "100. Ausgabe". A period after a number of one to
+# three digits ends the sentence only when the next word opens a sentence ("dem Nomad 40. Wie
+# schon …"): German capitalises nouns, so the capital alone cannot tell.
+_DE_ORDINAL = re.compile(r"(?<![\d.,])\b\d{1,3}\.$")
+_NEXT_WORD = re.compile(r"[\"«“‘(\[]?\s?([^\W\d_]+)")
+DE_SENTENCE_OPENERS: frozenset[str] = frozenset(
+    """
+    Der Die Das Den Dem Des Ein Eine Einen Einem Einer Eines Kein Keine
+    Er Sie Es Wir Ich Ihr Man Du Dies Diese Dieser Dieses Diesen Jene Solche
+    Sein Seine Seinen Seinem Ihre Ihren Ihrem Unser Unsere Mein Meine Alle Viele Manche Jeder Jede
+    Wie Was Wer Wo Wann Warum Woher Wohin Welche Welcher Welches
+    Und Aber Doch Denn Oder Sondern Auch Dann Danach Damit Dabei Dazu Daher Darum Deshalb
+    Deswegen Trotzdem Dennoch Jedoch Allerdings Zudem Ausserdem Außerdem Schliesslich Schließlich
+    Zuerst Zunächst Erst Bereits Schon Noch Nun Jetzt Heute Hier Dort Da So Nur Nicht Gar Bald
+    Mit In Im Am An Auf Aus Bei Für Nach Vor Von Vom Zum Zur Unter Über Seit Bis Ohne Durch
+    Gegen Um Zwischen Hinter Neben Während Wegen Trotz Dank Laut Als Wenn Weil Ob Obwohl Falls
+    Sobald Nachdem Bevor Ja Nein Eigentlich Vielleicht Leider Insgesamt Immerhin Zwar Kurz
+    Gleichzeitig Anschliessend Anschließend Zusätzlich Später Erstmals Wieder Somit Also Ebenfalls
+    """.split()
+)
+
+
+def _german_ordinal(candidate: str, rest: str) -> bool:
+    """A number ending ``candidate`` is an ordinal when the next word does not open a sentence."""
+    if not _DE_ORDINAL.search(candidate):
+        return False
+    word = _NEXT_WORD.match(rest)
+    return bool(word) and word.group(1) not in DE_SENTENCE_OPENERS
+
+
+def split_sentences(text: str, lang: str | None = None) -> list[str]:
+    """Split a paragraph into sentences, protecting common fr/en/de abbreviations and, when
+    ``lang`` is "de", German ordinals."""
     text = normalize(text)
     if not text:
         return []
@@ -115,6 +146,8 @@ def split_sentences(text: str) -> list[str]:
     for match in _SENT_END.finditer(text):
         candidate = text[start : match.end(1)]
         if _is_abbreviation(candidate.rstrip('"»”’) ')):
+            continue
+        if lang == "de" and _german_ordinal(candidate, text[match.end() :]):
             continue
         pieces.append(candidate.strip())
         start = match.end()
