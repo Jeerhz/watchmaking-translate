@@ -225,6 +225,8 @@ export async function runLanguage(opts: {
   drafts?: string[];
   /** evaluation: do not record this run in the shared store */
   silent?: boolean;
+  /** Compare page: what to record beside the numbers, so a comparison nobody rates can still be read on /results */
+  record?: { comparison: string; by: string | null; sample: string | null };
 }): Promise<void> {
   const { lang, text, terms, effort, swiss, signal, patch, system = "claude", variant = {}, dropTerms = [], dropIn = [], src = "fr" } = opts;
   const off = variant.off ?? [];
@@ -418,7 +420,9 @@ export async function runLanguage(opts: {
       qaDraft: { errors: sd.errors, warnings: sd.warnings },
       qaFinal: { errors: sf.errors, warnings: sf.warnings },
     };
-    if (!opts.silent) logEvent("run", { ...trace, effort, swiss, origin: opts.origin ?? "desk" });
+    // the browser refuses a background request over 64 kB: a very long text is recorded without its words
+    const texts = text.length + finalText.length < 16_000 ? { source: text, final: finalText, problems: errs } : {};
+    if (!opts.silent) logEvent("run", { ...trace, effort, swiss, origin: opts.origin ?? "desk", ...(opts.record ? { ...opts.record, ...texts } : {}) });
     patch((r) => ({
       ...r,
       status: "done",

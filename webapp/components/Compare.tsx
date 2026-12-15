@@ -188,6 +188,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
     const terms = analysis.terms.filter((h) => !gone.has(h.key));
     setRunSrc({ text: body, src, sample: smp, langs: ls, terms });
 
+    const record = { comparison: crypto.randomUUID(), by: rater.trim() || null, sample: smp?.id ?? null };
     const patch = (k: string) => (fn: (r: LangRun) => LangRun) => setRuns((m) => ({ ...m, [k]: fn(m[k] ?? emptyRun()) }));
     const tasks: (() => Promise<void>)[] = [];
     const gpu: (() => Promise<void>)[] = []; // the fine-tuned model: one GPU, one job at a time
@@ -214,6 +215,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
             variant: c.variant,
             variantId: c.id === c.system ? null : c.id,
             origin: "compare",
+            record,
             sharedUsd: c.system === "deepl" || c.system === "open" || c.noPrune ? 0 : sharedUsd,
           });
         (c.system === "open" ? gpu : tasks).push(job);
@@ -323,7 +325,9 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
               Stop
             </button>
           )}
-          <span style={{ flex: 1 }} />
+          <span className="small muted" style={{ flex: 1 }}>
+            Comparisons are kept for evaluation, with the name you rate under.
+          </span>
           <button className="btn ghost small quiet disclosure" type="button" aria-expanded={showParams} aria-controls="params" onClick={() => setShowParams((v) => !v)}>
             <span aria-hidden className="arrow">
               ▸

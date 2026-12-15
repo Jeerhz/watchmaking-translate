@@ -119,7 +119,7 @@ export default function Architecture() {
         </ol>
         <p className="muted small" style={{ margin: 0 }}>
           Steps 1 and 3 run in ~100 ms with no model call (you see them update as you type). English and German run in parallel; texts over ~1,200
-          words are split by paragraph. Every run records what each stage did (numbers only), which feeds the Scoreboard.
+          words are split by paragraph. Every run records what each stage did, which feeds the Scoreboard; the Compare page also keeps the text and its translations.
         </p>
       </section>
 

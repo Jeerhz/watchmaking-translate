@@ -79,7 +79,7 @@ export default function Scoreboard({ domain = "watch" }: { domain?: Domain }) {
       <section className="panel">
         <h2 style={{ marginTop: 0 }}>What each stage does</h2>
         <p className="muted small" style={{ margin: 0 }}>
-          Recorded by every run, on the Translator and on Compare: numbers only, no text. QA flags are the automatic checks (terms, figures, typography) per 1,000 source words.
+          Recorded by every run, on the Translator and on Compare. QA flags are the automatic checks (terms, figures, typography) per 1,000 source words.
         </p>
         {data.stages.length ? byLang(data.stages).map(([l, rows]) => <Stages key={l} lang={l} rows={rows} />) : <Empty what="No run recorded yet." />}
       </section>

@@ -4,6 +4,7 @@
 
 import { candidateLabel, type Judgment } from "../candidates";
 import { DOMAIN_INFO, domainOf, pairName, type Domain, type StoreEvent } from "../types";
+import { getEngine } from "./engine";
 import { listEvents } from "./store";
 
 type J = StoreEvent & Judgment;
@@ -81,8 +82,39 @@ export interface Action {
   why: string;
 }
 
+/** One translation of one comparison, with what the desk's own checks found in it. */
+export interface Compared {
+  pair: string;
+  lang: string;
+  system: string;
+  label: string;
+  /** the translation; null for comparisons run before texts were kept */
+  text: string | null;
+  found: number;
+  repaired: number;
+  kinds: string[];
+  flags: number;
+  problems: { span: string; category: string; severity: string; explanation: string }[];
+  score: number | null;
+  rated: boolean;
+}
+
+export interface Comparison {
+  id: string;
+  at: string;
+  by: string | null;
+  words: number;
+  source: string | null;
+  /** the magazine passages it was run on: certain when recorded, otherwise those of the same length */
+  passages: { id: string; label: string; source: string; published: { lang: string; text: string }[] }[];
+  certain: boolean;
+  usd: number;
+  items: Compared[];
+}
+
 export interface Results {
   domain: Domain;
+  comparisons: Comparison[];
   total: number;
   tests: number;
   last: string | null;
@@ -248,6 +280,101 @@ function recommend(dirs: Direction[], js: J[], marked: Marked[], notes: Note[], 
   return out.sort((a, b) => order[a.priority] - order[b.priority]);
 }
 
+type R = StoreEvent & {
+  words: number;
+  lang: string;
+  src?: string;
+  system: string;
+  variant?: string | null;
+  usd?: number;
+  comparison?: string;
+  by?: string | null;
+  sample?: string | null;
+  source?: string;
+  final?: string;
+  problems?: Compared["problems"];
+  diagnosed?: number;
+  applied?: number;
+  byCategory?: Record<string, number>;
+  qaFinal?: { errors?: number; warnings?: number };
+};
+
+type Passage = { id: string; fr?: string; en?: string; de?: string };
+const passages = (domain: Domain): Passage[] => {
+  try {
+    return (getEngine(domain).bundle.samples ?? []) as Passage[];
+  } catch {
+    return []; // the comparisons are still listed, without their passage
+  }
+};
+/** "skippers:101:p78:69" → "Skippers 101, p. 78" */
+const passageLabel = (id: string, domain: Domain) => {
+  const [, issue, page] = id.split(":");
+  return `${DOMAIN_INFO[domain].magazine} ${issue}, p. ${(page ?? "").replace(/^p/, "")}`;
+};
+
+/** Every comparison run on the Compare page, newest first. Older runs carry no comparison id:
+ *  those of the same length within ten minutes are one comparison. */
+function comparisonsOf(runs: R[], js: J[], domain: Domain): Comparison[] {
+  const all = runs.length ? passages(domain) : [];
+  const groups: R[][] = [];
+  for (const r of runs) {
+    const g = groups.find((x) =>
+      r.comparison || x[0].comparison
+        ? x[0].comparison === r.comparison
+        : x[0].words === r.words && (x[0].src ?? "fr") === (r.src ?? "fr") && Date.parse(r.at) - Date.parse(x[0].at) < 600_000,
+    );
+    if (g) g.push(r);
+    else groups.push([r]);
+  }
+  return groups
+    .map((g): Comparison => {
+      const r0 = g[0];
+      const src = (r0.src ?? "fr") as "fr" | "en";
+      const source = r0.source ?? null;
+      const found = r0.comparison ? all.filter((p) => p.id === r0.sample) : all.filter((p) => words(p[src] ?? "") === r0.words);
+      return {
+        id: r0.id,
+        at: r0.at,
+        by: r0.by ?? null,
+        words: r0.words,
+        source,
+        certain: Boolean(r0.comparison),
+        passages: found.map((p) => ({
+          id: p.id,
+          label: passageLabel(p.id, domain),
+          source: p[src] ?? "",
+          published: (["de", "en", "fr"] as const).filter((l) => l !== src && p[l]?.trim()).map((l) => ({ lang: l, text: p[l] as string })),
+        })),
+        usd: g.reduce((s, r) => s + (r.usd ?? 0), 0),
+        items: g
+          .map((r): Compared => {
+            const id = r.variant ?? r.system;
+            const j = js.find((x) => {
+              const wait = Date.parse(x.at) - Date.parse(r.at);
+              return pairKey(x) === pairKey(r) && wait >= 0 && wait < 6 * 3_600_000 && (r.source ? x.source === r.source : words(x.source) === r.words);
+            });
+            return {
+              pair: pairKey(r),
+              lang: r.lang,
+              system: id,
+              label: candidateLabel(id, domain),
+              text: r.final ?? null,
+              found: r.diagnosed ?? 0,
+              repaired: r.applied ?? 0,
+              kinds: Object.entries(r.byCategory ?? {}).filter(([, n]) => n > 0).map(([k]) => k),
+              flags: (r.qaFinal?.errors ?? 0) + (r.qaFinal?.warnings ?? 0),
+              problems: r.problems ?? [],
+              score: j?.candidates.find((c) => c.system === id)?.score ?? null,
+              rated: Boolean(j),
+            };
+          })
+          .sort((a, b) => rank(a.pair) - rank(b.pair)),
+      };
+    })
+    .reverse();
+}
+
 export async function results(domain: Domain): Promise<Results> {
   const [allJ, allR] = await Promise.all([listEvents("judgment") as Promise<J[]>, listEvents("run")]);
   const inDomain = allJ.filter((j) => domainOf(j.domain) === domain && Array.isArray(j.candidates));
@@ -294,6 +421,7 @@ export async function results(domain: Domain): Promise<Results> {
 
   return {
     domain,
+    comparisons: comparisonsOf(allR.filter((r) => domainOf(r.domain) === domain && r.origin === "compare") as R[], inDomain, domain),
     total: js.length,
     tests: inDomain.length - js.length,
     last: js.at(-1)?.at ?? null,

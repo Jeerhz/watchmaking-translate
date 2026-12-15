@@ -6,7 +6,7 @@ const BUNDLES = ["./data/bundle.json.gz", "./data/bundle-nautic.json.gz"];
 
 const config: NextConfig = {
   outputFileTracingIncludes: Object.fromEntries(
-    ["/api/analyze", "/api/translate", "/api/terms", "/api/deepl", "/api/samples", "/api/open-mt"].map((route) => [route, BUNDLES]),
+    ["/api/analyze", "/api/translate", "/api/terms", "/api/deepl", "/api/samples", "/api/open-mt", "/results"].map((route) => [route, BUNDLES]),
   ),
 };
 
