@@ -14,5 +14,6 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/login|_next/static|_next/image|favicon.ico|icon.svg|gmt-logo.png).*)"],
+  // /results checks its own code (lib/access.ts)
+  matcher: ["/((?!login|api/login|results$|api/results-login$|_next/static|_next/image|favicon.ico|icon.svg|gmt-logo.png).*)"],
 };
