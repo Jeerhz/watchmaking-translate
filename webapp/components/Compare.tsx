@@ -465,6 +465,11 @@ function LangCompare(props: {
   const aligned = allDone && srcParas.length > 1 && paras.every((p, i) => cands[i].r.status !== "done" || p.length === srcParas.length);
   const name = (i: number) => (blind ? `Candidate ${letter(i)}` : `${letter(i)} · ${candidateLabel(order[i], props.domain)}`);
   const locked = props.saved !== null;
+  // names stay hidden until every translation has a score, so no score is given knowing the system
+  const scorable = cands.filter(({ r }) => r.status === "done");
+  const unscored = cands.flatMap(({ id, r }, i) => (r.status === "done" && props.rating(id).score === null ? [name(i)] : []));
+  const hold = blind && (!scorable.length || unscored.length > 0);
+  const missing = [...(unscored.length ? [`a score for ${unscored.join(" and ")} (move the slider)`] : []), ...(props.rater.trim() ? [] : ["your name"])];
 
   /** Turn the browser's selection inside one candidate's text into offsets in that text. */
   function onSelect() {
@@ -543,7 +548,7 @@ function LangCompare(props: {
     <section className="panel section" style={{ display: "grid", gap: 14 }} aria-label={`${langLabel(lang, props.swiss, props.domain)} comparison`}>
       <div className="panel-head">
         <h2 style={{ margin: 0, fontSize: "1.25rem" }}>{langLabel(lang, props.swiss, props.domain)}</h2>
-        <button className="btn ghost small" onClick={props.onReveal} disabled={!allDone}>
+        <button className="btn ghost small" onClick={props.onReveal} disabled={!allDone || hold} title={allDone && hold ? "Score every translation first" : undefined}>
           {blind ? "Reveal the systems" : "Hide the names"}
         </button>
       </div>
@@ -650,9 +655,10 @@ function LangCompare(props: {
       {allDone && (
         <div className="row">
           {!locked && <input className="name" placeholder="Your name" value={props.rater} onChange={(e) => props.setRater(e.target.value)} aria-label="Your name" />}
-          <button className="btn" onClick={props.onSave} disabled={locked || props.running || !props.rater.trim() || !cands.some(({ id }) => props.rating(id).score !== null)}>
+          <button className="btn" onClick={props.onSave} disabled={locked || props.running || !scorable.length || missing.length > 0}>
             {locked ? "Saved — systems revealed" : "Save my judgment (and reveal)"}
           </button>
+          {!locked && scorable.length > 0 && missing.length > 0 && <span className="small muted">Still needed: {missing.join(", and ")}.</span>}
           {props.saved === "shared" && <span className="small muted">Added to the shared scoreboard.</span>}
           {props.saved === "local" && <span className="small muted">The shared store is unavailable: kept in this browser only.</span>}
         </div>
