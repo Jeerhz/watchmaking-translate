@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Scoreboard from "@/components/Scoreboard";
-import { DOMAIN_INFO, DOMAINS, isDomain } from "@/lib/types";
+import { resultsOpen } from "@/lib/server/results-access";
+import { DOMAIN_INFO, isDomain } from "@/lib/types";
 
-export const dynamicParams = false;
-export const generateStaticParams = () => DOMAINS.map((domain) => ({ domain }));
+// checked on every request, never prerendered
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ domain: string }> }): Promise<Metadata> {
   const { domain } = await params;
@@ -14,5 +15,6 @@ export async function generateMetadata({ params }: { params: Promise<{ domain: s
 export default async function ScoreboardPage({ params }: { params: Promise<{ domain: string }> }) {
   const { domain } = await params;
   if (!isDomain(domain)) notFound();
+  if (!(await resultsOpen())) redirect(`/results?next=/${domain}/scoreboard`);
   return <Scoreboard key={domain} domain={domain} />;
 }

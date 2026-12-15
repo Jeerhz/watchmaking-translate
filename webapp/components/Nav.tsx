@@ -16,7 +16,7 @@ export default function Nav() {
     ? [
         { href: `/${domain}`, label: "Compare" },
         { href: `/${domain}/translator`, label: "Translator" },
-        { href: `/${domain}/scoreboard`, label: "Scoreboard" },
+        // the Scoreboard needs the results code: it is linked from /results only
       ]
     : [];
   return (

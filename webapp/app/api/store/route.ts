@@ -1,6 +1,7 @@
 // Shared store: POST records one event; GET lists a kind (JSON, or JSONL to download the
-// validated texts as test / training data).
+// validated texts as test / training data). Anyone on the desk may save; reading needs the results code.
 
+import { resultsDenied, resultsOpen } from "@/lib/server/results-access";
 import { addEvent, KINDS, listEvents, STORE } from "@/lib/server/store";
 import type { StoreKind } from "@/lib/types";
 
@@ -30,6 +31,7 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 export async function GET(req: Request): Promise<Response> {
+  if (!(await resultsOpen())) return resultsDenied();
   const url = new URL(req.url);
   const kind = url.searchParams.get("kind") as StoreKind | null;
   if (!kind) return Response.json(STORE);

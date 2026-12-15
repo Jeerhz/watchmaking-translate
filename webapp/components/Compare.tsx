@@ -659,7 +659,7 @@ function LangCompare(props: {
             {locked ? "Saved — systems revealed" : "Save my judgment (and reveal)"}
           </button>
           {!locked && scorable.length > 0 && missing.length > 0 && <span className="small muted">Still needed: {missing.join(", and ")}.</span>}
-          {props.saved === "shared" && <span className="small muted">Added to the shared scoreboard.</span>}
+          {props.saved === "shared" && <span className="small muted">Your rating is saved.</span>}
           {props.saved === "local" && <span className="small muted">The shared store is unavailable: kept in this browser only.</span>}
         </div>
       )}

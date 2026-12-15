@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import Link from "next/link";
 import ResultsLogin from "@/components/ResultsLogin";
-import { RESULTS_COOKIE, resultsToken } from "@/lib/access";
 import { candidateLabel } from "@/lib/candidates";
 import { AUTOMATIC, ENOUGH, results, type Direction, type Results } from "@/lib/server/results";
+import { resultsOpen } from "@/lib/server/results-access";
 import { STORE } from "@/lib/server/store";
 import { DOMAIN_INFO, DOMAINS, isDomain, pairName, type Domain } from "@/lib/types";
 
@@ -16,9 +15,7 @@ const day = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "
 const BADGE = { Now: "error", Next: "warn", Later: "info" } as const;
 
 export default async function ResultsPage({ searchParams }: { searchParams: Promise<{ domain?: string | string[] }> }) {
-  const code = process.env.RESULTS_CODE;
-  const cookie = (await cookies()).get(RESULTS_COOKIE)?.value;
-  if (!code || cookie !== (await resultsToken(code))) return <ResultsLogin />;
+  if (!(await resultsOpen())) return <ResultsLogin />;
 
   const asked = (await searchParams).domain;
   const domain: Domain = isDomain(asked) ? asked : "nautic";
@@ -40,7 +37,10 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
           <p className="lede">
             {data.total} rating{data.total === 1 ? "" : "s"}
             {data.last ? `, the latest on ${day(data.last)}` : ""}. The page reads the desk’s ratings each time it is opened.
-            {data.tests ? ` ${data.tests} rating${data.tests === 1 ? "" : "s"} under a name starting with “test” left out.` : ""}
+            {data.tests ? ` ${data.tests} rating${data.tests === 1 ? "" : "s"} under a name starting with “test” left out.` : ""}{" "}
+            <Link href={`/${domain}/scoreboard`} prefetch={false}>
+              Open the Scoreboard
+            </Link>
           </p>
         )}
       </div>

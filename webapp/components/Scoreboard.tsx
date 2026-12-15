@@ -24,7 +24,7 @@ export default function Scoreboard({ domain = "watch" }: { domain?: Domain }) {
   useEffect(() => {
     fetch(`/api/scoreboard?domain=${domain}`)
       .then(async (r) => {
-        if (r.status === 401) return window.location.assign("/login?next=" + encodeURIComponent(window.location.pathname));
+        if (r.status === 401) return window.location.assign("/results?next=" + encodeURIComponent(window.location.pathname));
         if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `HTTP ${r.status}`);
         setData((await r.json()) as Data);
       })

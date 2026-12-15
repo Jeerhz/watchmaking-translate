@@ -13,7 +13,10 @@ export default function ResultsLogin() {
     const res = await fetch("/api/results-login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) }).catch(() => null);
     setBusy(false);
     if (!res?.ok) return setError(true);
-    window.location.reload();
+    // back to the Scoreboard when it sent the reader here; only those addresses are followed
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    if (/^\/(nautic|watch)\/scoreboard$/.test(next)) window.location.assign(next);
+    else window.location.reload();
   }
   return (
     <main className="login panel">
