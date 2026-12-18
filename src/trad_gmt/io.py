@@ -46,8 +46,8 @@ class SourceOutput(BaseModel):
         return out
 
     @classmethod
-    def load(cls, name: str) -> "SourceOutput":
-        out = INTERIM / name
+    def load(cls, name: str, root: Path = INTERIM) -> "SourceOutput":
+        out = root / name
         info = SourceInfo.model_validate_json((out / "source.json").read_text(encoding="utf-8"))
         return cls(
             info=info,
@@ -56,5 +56,5 @@ class SourceOutput(BaseModel):
         )
 
 
-def available_sources() -> list[str]:
-    return sorted(p.parent.name for p in INTERIM.glob("*/source.json"))
+def available_sources(root: Path = INTERIM) -> list[str]:
+    return sorted(p.parent.name for p in root.glob("*/source.json"))

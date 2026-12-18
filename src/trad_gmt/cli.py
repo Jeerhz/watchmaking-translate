@@ -310,6 +310,21 @@ def nautic_review(
         raise typer.BadParameter("bundle, translate, score, analyse or report")
 
 
+@nautic_app.command("dataset")
+def nautic_dataset(
+    push_hub: bool = typer.Option(
+        False, "--push", help="Upload to the private Hub dataset (AdleBenSalem/nautism-fr-en-de)"
+    ),
+) -> None:
+    """Build data/nautic/processed/ like the watchmaking dataset; --push uploads it."""
+    from trad_gmt.nautic.dataset import build_dataset, push_dataset
+
+    report = build_dataset()
+    typer.echo(report.model_dump_json(indent=2, exclude={"sources"}))
+    if push_hub:
+        typer.echo(f"pushed → {push_dataset()}")
+
+
 @nautic_app.command("export")
 def nautic_export(
     push_bundle: bool = typer.Option(

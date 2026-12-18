@@ -9,7 +9,7 @@ from pathlib import Path
 from datasets import Dataset
 from pydantic import BaseModel
 
-from trad_gmt.io import PROCESSED, SourceOutput, available_sources
+from trad_gmt.io import INTERIM, PROCESSED, SourceOutput, available_sources
 from trad_gmt.schemas import LANGS, ParallelSegment, SourceInfo, TermEntry
 
 log = logging.getLogger(__name__)
@@ -29,6 +29,10 @@ class BuildConfig(BaseModel):
     # whole documents pinned to a split by doc_id prefix: the latest GMT issue is the German
     # test set (GMT's own German exists nowhere else), the one before it validation
     pinned: dict[str, str] = {"gmt:98:": "test", "gmt:97:": "validation"}
+    # single documents pinned to a split by exact doc_id (checked before the prefixes)
+    pinned_docs: dict[str, str] = {}
+    term_priority: dict[str, int] = TERM_PRIORITY
+    in_dir: Path = INTERIM
     out_dir: Path = PROCESSED
 
 
@@ -47,6 +51,8 @@ def _key(*texts: str | None) -> str:
 
 def _split_of(doc_id: str, cfg: BuildConfig) -> str:
     """Deterministic split by document so sentences of one entry never leak across splits."""
+    if doc_id in cfg.pinned_docs:
+        return cfg.pinned_docs[doc_id]
     for prefix, split in cfg.pinned.items():
         if doc_id.startswith(prefix):
             return split
@@ -122,13 +128,13 @@ class PairRow(BaseModel):
 
 
 def build(cfg: BuildConfig) -> BuildReport:
-    names = cfg.sources or available_sources()
-    outputs = [SourceOutput.load(n) for n in names]
+    names = cfg.sources or available_sources(cfg.in_dir)
+    outputs = [SourceOutput.load(n, cfg.in_dir) for n in names]
     log.info("building from %s", names)
 
     terms = _dedupe_terms([t for o in outputs for t in o.terms])
     terms = sorted(
-        (t.model_copy(update={"priority": TERM_PRIORITY.get(t.source, 9)}) for t in terms),
+        (t.model_copy(update={"priority": cfg.term_priority.get(t.source, 9)}) for t in terms),
         key=lambda t: (t.priority, t.id),
     )
 
@@ -174,7 +180,8 @@ def build(cfg: BuildConfig) -> BuildReport:
     by_source: dict[str, dict[str, int]] = {}
     for o in outputs:
         by_source[o.info.name] = {
-            "terms": sum(1 for t in terms if t.source == o.info.name),
+            # a term record names its glossary ("reference"), not always its source folder
+            "terms": len({t.id for t in o.terms} & {t.id for t in terms}),
             "segments": sum(1 for r in splits.values() for s in r if s.source == o.info.name),
         }
     report = BuildReport(

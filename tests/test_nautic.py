@@ -158,3 +158,15 @@ def test_sense_check_counts_only_the_same_meaning() -> None:
     v = judge(deck, [{"n": i, "same_sense": False, "rendering": ""} for i in range(8)])
     assert v["keep"]
     assert not decide(v | {"use_sampled": 8, "use_confirmed": 0})["keep"]
+
+
+def test_build_pins_single_documents_before_prefixes() -> None:
+    from trad_gmt.build import BuildConfig, _split_of
+
+    cfg = BuildConfig(
+        pinned={"skippers:101:": "test"},
+        pinned_docs={"skippersweb:7": "test", "skippers:101:p1": "validation"},
+    )
+    assert _split_of("skippersweb:7", cfg) == "test"
+    assert _split_of("skippers:101:p1", cfg) == "validation"
+    assert _split_of("skippers:101:p2", cfg) == "test"
