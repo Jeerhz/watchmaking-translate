@@ -146,7 +146,7 @@ function Systems({ lang, rows }: { lang: string; rows: SystemRow[] }) {
                 <b>{f(r.score)}</b>
               </td>
               <td className="num">
-                {r.best} of {r.seen}
+                {r.seen ? `${r.best} of ${r.seen}` : "—"}
               </td>
               <td className="num">{f(r.majorPer1k)}</td>
               <td className="num">{f(r.minorPer1k)}</td>

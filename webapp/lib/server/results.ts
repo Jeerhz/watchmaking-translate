@@ -142,8 +142,9 @@ function systemsOf(js: J[], domain: Domain): SystemScore[] {
         score: scores.length ? mean(scores) : null,
         low: scores.length ? Math.min(...scores) : null,
         high: scores.length ? Math.max(...scores) : null,
-        best: seen.filter((j) => j.best === id).length,
-        seen: seen.length,
+        // a "best" ticked when the translation was shown alone was no choice
+        best: seen.filter((j) => j.candidates.length > 1 && j.best === id).length,
+        seen: seen.filter((j) => j.candidates.length > 1).length,
         major: count("major"),
         minor: count("minor"),
         majorPer1k: w ? (count("major") / w) * 1000 : null,
@@ -223,7 +224,7 @@ function recommend(dirs: Direction[], js: J[], marked: Marked[], notes: Note[], 
     out.push({
       priority: "Now",
       what: `Ask who ran the unrated ${first.name} comparisons, and have them click “Save my judgment”.`,
-      why: `${plural(first.compared, "comparison")} in the last ${DAYS} days, ${first.rated} rated. Unsaved scores are lost when the tab closes. Some of these runs are our own tests.`,
+      why: `${plural(first.compared, "comparison")} in the last ${DAYS} days, ${first.rated} rated. Unsaved scores are lost when the tab closes.`,
     });
   }
   for (const d of dirs) {

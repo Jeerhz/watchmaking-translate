@@ -34,7 +34,10 @@ export const CANDIDATE_LABEL = Object.fromEntries(CANDIDATES.map((c) => [c.id, c
 
 /** A candidate's name in a domain: the published text is the magazine's own ("gmt" is its id in every domain). */
 export const candidateLabel = (id: string, domain: Domain = "watch"): string =>
-  id === "gmt" ? `${DOMAIN_INFO[domain].published}’s published text` : (CANDIDATE_LABEL[id] ?? id);
+  id === "gmt" ? `${possessive(DOMAIN_INFO[domain].published)} published text` : (CANDIDATE_LABEL[id] ?? id);
+
+/** "GMT’s", "Skippers’" */
+const possessive = (name: string) => (name.endsWith("s") ? `${name}’` : `${name}’s`);
 
 /** Each row: does the component earn its place? `with` has it, `without` does not. */
 export const COMPONENTS: { component: string; with: string; without: string }[] = [

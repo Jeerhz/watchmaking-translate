@@ -244,7 +244,8 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
       pair: pairOf(runSrc.src, lang),
       blind,
       source: runSrc.text,
-      best: best[lang],
+      // "best" means something only when there was a choice
+      best: order[lang].length > 1 ? best[lang] : null,
       candidates: order[lang].map((id, i) => {
         const r = ratings[`${lang}:${id}`] ?? NO_RATING;
         return { label: letter(i), system: id, text: runs[`${lang}:${id}`]?.final ?? "", score: r.score, spans: r.spans, note: r.note };
@@ -593,7 +594,7 @@ function LangCompare(props: {
                 <th>Candidate</th>
                 <th>Errors marked</th>
                 <th style={{ minWidth: 240 }}>Score: 0 unusable · 50 needs real editing · 100 publishable as is</th>
-                <th>Best</th>
+                {cands.length > 1 && <th>Best</th>}
                 <th>Note</th>
                 {!blind && <th>Run</th>}
               </tr>
@@ -628,9 +629,11 @@ function LangCompare(props: {
                         </b>
                       </div>
                     </td>
-                    <td>
-                      <input type="radio" name={`best-${lang}`} checked={props.best === id} disabled={!ok || locked} onChange={() => props.setBest(id)} aria-label={`${name(i)} is the best`} />
-                    </td>
+                    {cands.length > 1 && (
+                      <td>
+                        <input type="radio" name={`best-${lang}`} checked={props.best === id} disabled={!ok || locked} onChange={() => props.setBest(id)} aria-label={`${name(i)} is the best`} />
+                      </td>
+                    )}
                     <td>
                       <input type="text" value={rt.note} disabled={locked} onChange={(e) => props.setRating(id, (x) => ({ ...x, note: e.target.value }))} placeholder="optional" style={{ width: "100%" }} />
                     </td>

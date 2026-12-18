@@ -159,7 +159,7 @@ function Body({ data }: { data: Results }) {
                   <div key={c.system} style={{ display: "grid", gap: 4 }}>
                     <div className="label">
                       {candidateLabel(c.system, domain)} · {c.score ?? "not scored"}
-                      {j.best === c.system ? " · chosen best" : ""}
+                      {j.candidates.length > 1 && j.best === c.system ? " · chosen best" : ""}
                     </div>
                     <div lang={j.lang} style={{ whiteSpace: "pre-wrap" }}>
                       {c.text}
@@ -346,7 +346,7 @@ function DirectionBlock({ d, days }: { d: Direction; days: number }) {
                 <th className="num">Rated</th>
                 <th className="num">Average score</th>
                 <th className="num">Lowest to highest</th>
-                <th className="num">Chosen best</th>
+                <th className="num" title="Only when it was shown beside another translation">Chosen best</th>
                 <th className="num">Major errors</th>
                 <th className="num">Minor errors</th>
               </tr>
@@ -361,7 +361,7 @@ function DirectionBlock({ d, days }: { d: Direction; days: number }) {
                   </td>
                   <td className="num">{s.low === null ? "—" : `${s.low} to ${s.high}`}</td>
                   <td className="num">
-                    {s.best} of {s.seen}
+                    {s.seen ? `${s.best} of ${s.seen}` : "—"}
                   </td>
                   <td className="num">{s.major}</td>
                   <td className="num">{s.minor}</td>

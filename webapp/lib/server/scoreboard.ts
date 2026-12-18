@@ -97,8 +97,11 @@ export async function scoreboard(domain: Domain = "watch"): Promise<Scoreboard> 
     for (const c of j.candidates ?? []) {
       const k = `${c.system}|${pairKey(j)}`;
       const a = sys.get(k) ?? { id: c.system, lang: pairKey(j), scores: [], best: 0, seen: 0, minor: 0, major: 0, words: 0 };
-      a.seen += 1;
-      if (j.best === c.system) a.best += 1;
+      // a "best" ticked when the translation was shown alone was no choice
+      if (j.candidates.length > 1) {
+        a.seen += 1;
+        if (j.best === c.system) a.best += 1;
+      }
       if (typeof c.score === "number") {
         a.scores.push(c.score);
         a.words += wordsOf(c.text);
