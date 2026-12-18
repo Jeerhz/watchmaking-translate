@@ -10,7 +10,7 @@ export default function StageTrace({ trace, humanShare }: { trace: Trace; humanS
   const kinds = CATEGORIES.filter((c) => trace.byCategory[c]).map((c) => `${trace.byCategory[c]} ${c}`);
   const serious = trace.bySeverity.major + trace.bySeverity.critical;
   const flags = (q: { errors: number; warnings: number }) => q.errors + q.warnings;
-  const drafter = trace.system === "deepl" || trace.system === "deepl-claude" ? "DeepL" : trace.system === "open" ? "Fine-tuned model" : "Claude";
+  const drafter = trace.system === "deepl" || trace.system === "deepl-claude" ? "DeepL" : trace.system === "open" ? "Fine-tuned model" : trace.system === "plain" ? "Claude, plain prompt" : "Claude";
   return (
     <ol className="trace" aria-label={`What each stage did — ${SYSTEM_LABEL[trace.system]}`}>
       <li>

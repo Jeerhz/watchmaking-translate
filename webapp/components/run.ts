@@ -41,10 +41,11 @@ export const STEP_LABEL: Record<StepId, string> = {
 };
 
 /** A whole translation system: who drafts and who edits. */
-export type SystemId = "claude" | "deepl-claude" | "fusion" | "deepl" | "open" | "claude-legacy";
+export type SystemId = "claude" | "plain" | "deepl-claude" | "fusion" | "deepl" | "open" | "claude-legacy";
 
 export const SYSTEMS: { id: SystemId; label: string; help: string; needs?: "deepl" | "open"; sources?: Src[]; domains?: Domain[] }[] = [
   { id: "claude", label: "Claude + editor", help: "Claude drafts with the magazine’s terms, examples and style guide; the editor diagnoses the errors, then repairs only those" },
+  { id: "plain", label: "Claude, plain prompt", help: "Claude Opus 5.5 asked only “Translate this to German:” (or English, French) with the text — no terms, examples, style guide or editor, the API’s default settings" },
   { id: "deepl-claude", label: "DeepL + Claude editor", help: "DeepL drafts (glossary or term instructions, context); Claude’s editor diagnoses and repairs the draft", needs: "deepl" },
   { id: "fusion", label: "Claude + DeepL, one editor", help: "Both draft; the editor checks Claude’s draft with DeepL’s version beside it", needs: "deepl" },
   { id: "deepl", label: "DeepL alone", help: "DeepL with the glossary or term instructions, house style where set up, and context — no editor", needs: "deepl" },
@@ -305,14 +306,19 @@ export async function runLanguage(opts: {
 
       // 1. draft
       setStep("draft", "active");
-      const who = system === "deepl" || system === "deepl-claude" ? "DeepL" : system === "open" ? "The fine-tuned model" : system === "fusion" ? "Claude and DeepL" : "Claude";
+      const who = system === "deepl" || system === "deepl-claude" ? "DeepL" : system === "open" ? "The fine-tuned model" : system === "fusion" ? "Claude and DeepL" : system === "plain" ? "Claude (plain prompt)" : "Claude";
       patch((r) => ({ ...r, liveLabel: `${who} ${system === "fusion" ? "are" : "is"} drafting${part}`, thinking: "" }));
       let draft: string;
       let alt: string | null = null;
       if (opts.drafts?.[i] !== undefined) draft = opts.drafts[i];
       else if (system === "deepl" || system === "deepl-claude") draft = await single("deepl");
       else if (system === "open") draft = await single("open");
-      else {
+      else if (system === "plain") {
+        const d = await runStep({ step: "plain", lang, src, source: chunk }, live("Plain prompt"), signal);
+        draft = d.text;
+        usage.push(d.usage);
+        patch((r) => ({ ...r, usage: [...r.usage, d.usage] }));
+      } else {
         const [d, a] = await Promise.all([
           runStep({ step: "draft", ...base }, live("Draft prompt"), signal),
           system === "fusion" ? single("deepl") : Promise.resolve(null),

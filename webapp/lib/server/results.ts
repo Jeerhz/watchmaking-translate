@@ -12,6 +12,8 @@ type J = StoreEvent & Judgment;
 /** The system the desk proposes; every reading is about it. */
 const MAIN = "claude";
 const REF = "gmt";
+/** Claude asked only "Translate this to German:": what the desk's engineering is measured against */
+const PLAIN = "plain";
 /** ratings per direction before a first reading, and before a decision */
 export const FIRST = 10;
 export const ENOUGH = 30;
@@ -69,6 +71,8 @@ export interface Direction {
   systems: SystemScore[];
   /** desk minus published text, same passage and rater */
   gap: { n: number; delta: number; lo: number | null; hi: number | null } | null;
+  /** desk minus Claude with a plain prompt, same passage and rater */
+  baseline: { n: number; delta: number; lo: number | null; hi: number | null } | null;
   /** comparisons run on the Compare page in the last days, and ratings saved in that time */
   compared: number;
   rated: number;
@@ -153,10 +157,10 @@ function systemsOf(js: J[], domain: Domain): SystemScore[] {
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
 }
 
-function gapOf(js: J[]): Direction["gap"] {
+function gapOf(js: J[], other: string = REF): Direction["gap"] {
   const d = js.flatMap((j) => {
     const a = j.candidates.find((c) => c.system === MAIN)?.score;
-    const b = j.candidates.find((c) => c.system === REF)?.score;
+    const b = j.candidates.find((c) => c.system === other)?.score;
     return typeof a === "number" && typeof b === "number" ? [a - b] : [];
   });
   if (!d.length) return null;
@@ -199,6 +203,17 @@ function read(d: Omit<Direction, "verdict" | "reading">, domain: Domain): { verd
     );
   } else {
     reading.push(`Over ${g.n} passages it cannot be told apart from ${own(published)} published text (difference ${g.delta.toFixed(0)}, 95 % interval ${g.lo.toFixed(0)} to ${g.hi.toFixed(0)}).`);
+  }
+  const b = d.baseline;
+  if (b) {
+    const side = (x: number) => (Math.abs(x) < 0.5 ? "level with" : `${Math.abs(x).toFixed(0)} points ${x > 0 ? "above" : "below"}`);
+    reading.push(
+      b.lo === null || b.hi === null
+        ? `Against Claude with a plain “Translate this” prompt it is ${side(b.delta)} on ${plural(b.n, "passage")}: too few to say what the desk’s terms, examples, style guide and editor add.`
+        : b.lo > 0 || b.hi < 0
+          ? `Against Claude with a plain “Translate this” prompt it is ${side(b.delta)} over ${b.n} passages (95 % interval ${b.lo.toFixed(0)} to ${b.hi.toFixed(0)}): that is what the desk’s terms, examples, style guide and editor add.`
+          : `Over ${b.n} passages it cannot be told apart from Claude with a plain “Translate this” prompt (difference ${b.delta.toFixed(0)}, 95 % interval ${b.lo.toFixed(0)} to ${b.hi.toFixed(0)}).`,
+    );
   }
   reading.push(
     main.major
@@ -414,6 +429,7 @@ export async function results(domain: Domain): Promise<Results> {
       raters: [...new Set(mine.map((j) => j.rater))].sort(),
       systems: systemsOf(mine, domain),
       gap: gapOf(mine),
+      baseline: gapOf(mine, PLAIN),
       compared: runs.filter((r) => pairKey(r) === pair).length,
       rated: mine.filter((j) => j.at >= since).length,
     };

@@ -61,7 +61,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
   const [samples, setSamples] = useState<Sample[]>([]);
   const [sample, setSample] = useState<Sample | null>(null);
   const [langs, setLangs] = useState<Record<Lang, boolean>>(perLang(() => true));
-  const [chosen, setChosen] = useState<Record<string, boolean>>({ claude: true, "deepl-claude": true, gmt: true });
+  const [chosen, setChosen] = useState<Record<string, boolean>>({ claude: true, plain: true, gmt: true });
   const [effort, setEffort] = useState<Effort>("xhigh");
   const [swissChoice, setSwiss] = useState(true);
   // nautism: no option, always Skippers' own German (its spelling: ss, «…»)

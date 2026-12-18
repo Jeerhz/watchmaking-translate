@@ -41,6 +41,7 @@ const possessive = (name: string) => (name.endsWith("s") ? `${name}’` : `${nam
 
 /** Each row: does the component earn its place? `with` has it, `without` does not. */
 export const COMPONENTS: { component: string; with: string; without: string }[] = [
+  { component: "Everything the desk adds to a plain prompt", with: "claude", without: "plain" },
   { component: "Termbase", with: "claude", without: "claude~noterms" },
   { component: "Term pruning", with: "claude", without: "claude~noprune" },
   { component: "Retrieved examples", with: "claude", without: "claude~noexamples" },

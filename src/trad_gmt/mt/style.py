@@ -61,6 +61,15 @@ Stimme
 - Register der Vorlage beibehalten: Reportagen elegant und flüssig, technische Datenblätter
   knapp und als Liste ("Werk: Automatikkaliber …; Gehäuse: 41 mm, Titan").
 - Leserinnen und Leser werden, falls nötig, mit "Sie" angesprochen.
+- Nichts hinzufügen und nichts verstärken oder abschwächen: keine Wertung, keine Verstärker
+  ("haute lisibilité" → "gut ablesbar", nicht "besonders gut ablesbar"; "un vrai changement
+  d’échelle" → "eine neue Grössenordnung", nicht "eine ganz neue Dimension"), kein Weichmacher,
+  wo die Vorlage etwas behauptet ("véritable" → "regelrecht", nicht "quasi").
+- Dasselbe Wort oder dieselbe Präposition nicht kurz hintereinander wiederholen ("bis zum Ende
+  des Jahrzehnts bis zu 20 Modelle").
+- Ein Zitat, das die Vorlage in einen Nebensatz einbaut ("il raconte qu’avant «…»"), in
+  indirekter Rede wiedergeben oder als ganzen Satz zitieren; ein Anführungszeichen nie mitten
+  in einem Satz öffnen.
 
 Typografie
 - Gedankenstrich mit Leerzeichen " – ". Dezimalkomma (1,63 Karat).
@@ -76,7 +85,9 @@ Uhrmacherische Konventionen (wie GMT Magazine sie schreibt)
   "réserve de marche" → "Gangreserve"; "quantième perpétuel" → "ewiger Kalender";
   "remontage automatique" → "Automatikaufzug"; "petite seconde" → "kleine Sekunde".
 - "série limitée à 50 exemplaires" → "auf 50 Exemplare limitiert" / "limitierte Auflage von
-  50 Exemplaren"; "à 6 h" → "bei 6 Uhr"; "étanche à 100 m" → "wasserdicht bis 100 m".
+  50 Exemplaren"; "à 6 h" → "bei 6 Uhr"; "étanche à 100 m" → "wasserdicht bis 100 m";
+  "montée sur bracelet Oyster" → "an einem Oyster-Armband" oder "mit Oyster-Armband", nie
+  "sitzt an einem Armband".
 - Marken-, Kollektions-, Modell-, Kaliber- und Materialnamen exakt wie in der Vorlage
   belassen (Royal Oak Perpétuelle, Calibre 5134, Parachrom), inklusive ™/®.
 """

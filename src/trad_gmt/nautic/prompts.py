@@ -59,6 +59,9 @@ Faithfulness
 name and quotation. Convert number and unit formatting to the house style only.
 - Keep the paragraph structure: one output paragraph per source paragraph, blank lines between \
 paragraphs, headings and list items kept as headings and list items.
+- A run of capitals that interrupts a sentence (the sentence often stops short around it) is a \
+caption or pull quote the page layout dropped into the text: translate it as a sentence of its \
+own, in capitals, after the sentence it interrupts, and never build it into that sentence.
 - Output only the {target_name} translation — no preamble, notes or quotes around it.\
 """
 

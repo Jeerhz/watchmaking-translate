@@ -21,7 +21,11 @@ added temperatures and telephone numbers; judging the editor's edits on DeepL dr
 it inserting pair forms and making named multihulls masculine ("des Allegra"). A last round
 judged both systems MQM-style and added appositions, pronoun reference, evaluative additions and
 "Mehrrümpfer" / "Einrümpfer" (counted with skippers.ch), and the editor's checks of Claude's own
-drafts (DeepL off) added "corps mort" / "Mooring" and "édition" → "Ausgabe".
+drafts (DeepL off) added "corps mort" / "Mooring" and "édition" → "Ausgabe". The first
+translator's ratings (20 passages, December 2026) added no strengthening or
+weakening, repeated words, quotations inside a clause, awards ("gekürt"), the gender of English
+names with a German head noun ("die SailGP Championship"), "Class40" and watch straps; where they
+went against what Skippers prints ("Südpolarmeer", "Luvboje", semicolons) Skippers was kept.
 """
 
 STYLE_EN = """\
@@ -73,8 +77,22 @@ Stimme
   Bezugsworts ("nach Dominica, einer blühenden Insel"; "gründete das Gitana Team, einen
   Rennstall"; "Nicht zu vergessen seine Regatta, den Multihull Cup"). Ein Pronomen nur, wenn
   sein Bezug eindeutig ist: nach einem Satz über eine andere Person den Namen wiederholen.
-- Nichts hinzufügen, was die Vorlage nicht sagt, auch keine Wertung ("édition fondatrice" →
-  "erste Ausgabe", nicht "wegweisende Premiere").
+- Nichts hinzufügen, was die Vorlage nicht sagt, und nichts verstärken oder abschwächen: keine
+  Wertung ("édition fondatrice" → "erste Ausgabe", nicht "wegweisende Premiere"), keine
+  Verstärker ("haute lisibilité" → "gut ablesbar", nicht "besonders gut ablesbar"; "un vrai
+  changement d’échelle" → "eine neue Grössenordnung", nicht "eine ganz neue Dimension"), kein
+  ausgemaltes Bild ("depuis son plus jeune âge" → "von klein auf", nicht "schon als kleiner
+  Junge"), kein Weichmacher, wo die Vorlage etwas behauptet ("véritable Coupe du monde de
+  football de la voile" → "eine regelrechte Fussball-WM des Segelsports", nicht "quasi die
+  Fussball-WM").
+- Dasselbe Wort oder dieselbe Präposition nicht kurz hintereinander wiederholen ("strebt bis
+  zum Ende des Jahrzehnts bis zu 20 Teams an" → "will bis Ende des Jahrzehnts auf bis zu 20
+  Teams wachsen"; "lauert auf Platz 5 auf einen Podestplatz" → "lauert als Fünfter auf einen
+  Podestplatz").
+- Ein Zitat, das die Vorlage in einen Nebensatz einbaut ("Elle raconte qu’avant «il fallait
+  sans cesse écoper»"), entweder in indirekter Rede wiedergeben ("Früher, erzählt sie, habe man
+  ständig Wasser schöpfen müssen") oder als ganzen Satz zitieren ("Sie erzählt: «Früher musste
+  man ständig Wasser schöpfen.»"); ein Anführungszeichen nie mitten in einem Satz öffnen.
 - Französisches historisches Präsens (Rückblicke, Porträts, Chroniken) im Präteritum
   erzählen, wie Skippers: "Alex Schneiter devient ingénieur" → "Alex Schneiter wurde
   Ingenieur"; "Tudor Team Alinghi décide de repartir de zéro" → "entschied sich, von null
@@ -137,7 +155,15 @@ Nautische Konventionen (wie Skippers sie schreibt)
   Lektorat das Geschlecht eines Bootsnamens nicht ändern, den der Text durchgehend gleich
   behandelt.
 - Regatten und Serien: "die Bol d’Or" ("an der Bol d’Or", nie "am Bol d’Or"), "der SailGP"
-  ("im SailGP" 22, nie "die SailGP"), "der America’s Cup", "die Jules Verne Trophy".
+  ("im SailGP" 22, nie "die SailGP"), "der America’s Cup", "die Jules Verne Trophy". Ein
+  englischer Name mit deutschem Grundwort hat dessen Geschlecht: "die Rolex SailGP
+  Championship" (die Meisterschaft, auch wenn es "der SailGP" heisst), "die Series", "das
+  Golden Globe Race".
+- Auszeichnungen: "désigné … de l’année" / "of the Year" → "zum … gekürt" (45) oder "als …
+  ausgezeichnet", nicht "gewählt".
+- "Class40" zusammengeschrieben (92, "Class 40" 64), auch wenn die Vorlage "Class 40" schreibt.
+- Uhren (Anzeigen in Skippers): "montée sur bracelet Oyster" → "an einem Oyster-Armband" oder
+  "mit Oyster-Armband", nie "sitzt an einem Armband".
 - Boots-, Klassen-, Team-, Club-, Regatta- und Sponsorennamen exakt wie in der Vorlage.
 """
 

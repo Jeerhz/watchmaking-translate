@@ -48,6 +48,10 @@ HOUSE: list[tuple[str, str, int, int]] = [
     ("6 mJI", "6mR", 40, 113),
     ("6m JI", "6mR", 40, 113),
     ("6 m JI", "6mR", 40, 113),
+    # counted on print and skippers.ch (issue 101 held out) after the translator's ratings of
+    # December 2026 marked the desk's "Hochseesegeln", which drops the racing: "Offshore" 96,
+    # "Hochseesegeln" 22
+    ("course au large", "Hochseeregatten", 141, 402),
 ]
 
 # English, counted on skippers.ch's English articles (Skippers has no English print edition):

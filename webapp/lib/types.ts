@@ -165,7 +165,9 @@ export type StreamEvent =
   | { t: "error"; message: string };
 
 /** draft → diagnose → repair is the pipeline; review / fix are the previous single-pass editor, kept for comparison. */
-export type Step = "draft" | "diagnose" | "repair" | "review" | "fix";
+// "plain": the baseline, Claude asked only "Translate this to <language>:" (no system prompt,
+// terms, examples, style guide, editor or settings)
+export type Step = "draft" | "diagnose" | "repair" | "review" | "fix" | "plain";
 
 /** Components that can be switched off for one run, to measure what each contributes. */
 export type Off = "termbase" | "examples" | "style";

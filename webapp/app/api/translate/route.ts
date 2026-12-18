@@ -18,7 +18,7 @@ import {
   renderErrors,
 } from "@/lib/server/prompts";
 import { splitParagraphs } from "@/lib/textnorm";
-import { TARGETS, domainOf, isSrc, type Domain, type Effort, type Src, type Step, type StreamEvent, type TranslateRequest } from "@/lib/types";
+import { LANG_NAME, TARGETS, domainOf, isSrc, type Domain, type Effort, type Src, type Step, type StreamEvent, type TranslateRequest } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -28,7 +28,7 @@ const MODEL = process.env.DESK_MODEL ?? "claude-opus-5-5";
 const MAX_WORDS = 1600;
 // the UI offers high, xhigh and max; scripts (trad_gmt.nautic.ablation) also send low and medium
 type ApiEffort = Effort | "low" | "medium";
-const STEPS: Step[] = ["draft", "diagnose", "repair", "review", "fix"];
+const STEPS: Step[] = ["draft", "diagnose", "repair", "review", "fix", "plain"];
 // the key is ANTHROPIC_API_KEY (Vercel) or CLAUDE_API_KEY (the name used in the local .env)
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY ?? process.env.CLAUDE_API_KEY });
 
@@ -43,9 +43,11 @@ export async function POST(req: Request): Promise<Response> {
   if (source.split(/\s+/).length > MAX_WORDS) {
     return Response.json({ error: `chunk longer than ${MAX_WORDS} words` }, { status: 413 });
   }
-  if (step !== "draft" && !body.draft?.trim()) {
+  if (step !== "draft" && step !== "plain" && !body.draft?.trim()) {
     return Response.json({ error: "draft required" }, { status: 400 });
   }
+
+  if (step === "plain") return plain(req, `Translate this to ${LANG_NAME[lang]}:\n\n${source}`);
 
   const { bundle } = getEngine(domain);
   const off = body.off ?? [];
@@ -160,6 +162,65 @@ export async function POST(req: Request): Promise<Response> {
   return new Response(stream, {
     headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
   });
+}
+
+/** The baseline: what anyone gets from Claude Opus 5.5 with "Translate this to German:" and the
+ *  text. No terms, examples or style guide, no editor, and the API's own defaults for thinking
+ *  and effort (adaptive thinking, effort medium on Opus 5.5). The one system line is about the
+ *  form of the reply only: asked bare, Claude answers like a chat (bold text, a second version,
+ *  a note on spelling), which a blind comparison would give away. */
+const PLAIN_SYSTEM = "Reply with the translation only.";
+function plain(req: Request, user: string): Response {
+  const encoder = new TextEncoder();
+  const started = Date.now();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (e: StreamEvent) => controller.enqueue(encoder.encode(JSON.stringify(e) + "\n"));
+      send({ t: "prompt", system: PLAIN_SYSTEM, user, terms: 0, examples: 0 });
+      try {
+        const run = client.beta.messages.stream(
+          {
+            model: MODEL,
+            max_tokens: 64000,
+            system: PLAIN_SYSTEM,
+            messages: [{ role: "user", content: user }],
+            betas: ["server-side-fallback-2026-07-01"],
+            fallbacks: "default",
+          },
+          { signal: req.signal },
+        );
+        for await (const event of run) {
+          if (event.type === "content_block_delta" && event.delta.type === "text_delta") send({ t: "text", text: event.delta.text });
+        }
+        const message = await run.finalMessage();
+        if (message.stop_reason === "refusal") throw new Error("The model declined this text.");
+        if (message.stop_reason === "max_tokens") throw new Error("Output truncated — shorten the text.");
+        const text = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
+        const u = message.usage;
+        send({
+          t: "done",
+          text,
+          stop: message.stop_reason,
+          usage: { input: u.input_tokens, output: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0, ms: Date.now() - started, model: message.model },
+        });
+      } catch (err) {
+        if (!req.signal.aborted) {
+          const message =
+            err instanceof Anthropic.RateLimitError
+              ? "Rate limited by the Claude API — retry in a minute."
+              : err instanceof Anthropic.APIError
+                ? `Claude API error ${err.status ?? ""}: ${err.message}`
+                : err instanceof Error
+                  ? err.message
+                  : "Unknown error";
+          send({ t: "error", message });
+        }
+      } finally {
+        controller.close();
+      }
+    },
+  });
+  return new Response(stream, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" } });
 }
 
 /** Where the draft comes from, and the other engines' versions of the same source. */

@@ -262,7 +262,8 @@ export default function Desk({ domain = "watch" }: { domain?: Domain }) {
   const started = langs.some((l) => runs[l].status !== "idle");
   const gone = new Set((ran?.dropped ?? []).map((d) => d.key));
   const keptTerms = (ran?.analysis.terms ?? []).filter((h) => !gone.has(h.key));
-  const usable = SYSTEMS.filter((s) => s.id !== "claude-legacy" && (!s.needs || have[s.needs]) && worksFrom(s.id, src, domain));
+  // the plain prompt is a yardstick for Compare, not a way to translate
+  const usable = SYSTEMS.filter((s) => s.id !== "claude-legacy" && s.id !== "plain" && (!s.needs || have[s.needs]) && worksFrom(s.id, src, domain));
   const [first, second] = TARGETS[src];
   // what is happening now, in words
   const progress = pruning
