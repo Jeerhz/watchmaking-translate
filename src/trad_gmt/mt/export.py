@@ -52,6 +52,9 @@ SOURCE_NAMES: dict[str, str] = {
     "rolex": "Rolex",
     "brands": "Brand site",
 }
+# German pairs the termbase audit reads: GMT Magazine is small (≈4.3k sentences), so the
+# brands' own German counts too (not Berner's definitions, not patents)
+AUDIT_SOURCES_DE = ("gmt", "brands", "rolex")
 
 
 class ExportConfig(BaseModel):
@@ -164,6 +167,69 @@ def english_german_memory(seg: pd.DataFrame, cfg: ExportConfig) -> dict[str, lis
         ]
         log.info("web memory en→de/%s: %d", pool, len(out[pool]))
     return out
+
+
+def _grams(toks: list[str], max_len: int) -> set[tuple[str, ...]]:
+    return {tuple(toks[i : i + n]) for n in range(1, max_len + 1) for i in range(len(toks) - n + 1)}
+
+
+def _plain(text: str) -> str:
+    """Lower case, Swiss ss, hyphens as spaces: so "Gehäuse-Mittelteil" contains "mittelteil"."""
+    return " ".join(text.lower().replace("ß", "ss").replace("-", " ").split())
+
+
+def audit_glossary(
+    glossary: list[dict],
+    pairs: dict[str, pd.DataFrame],
+    min_seen: int = 20,
+    min_share: float = 0.02,
+    max_len: int = 6,
+) -> tuple[list[dict], list[list]]:
+    """Drop dictionary equivalents that published watch translations do not use.
+
+    FH Berner and the brand glossaries are binding in the prompt, so an equivalent the
+    magazine never writes is copied into every article ("déclinaison" → "Abwandlung",
+    "declination"; "revêtement" → "plating" where GMT writes "coating" 515 times to 13).
+    ``pairs[lang]`` (columns fr, tgt) are published sentence pairs: for a French term seen in
+    at least ``min_seen`` of them, an equivalent found in under ``min_share`` is dropped. GMT
+    house rules (priority 0) are always kept, and rarer terms keep the dictionary's word, as in
+    ``english_glossary``. Returns the glossary and one row per dropped equivalent.
+    """
+    by_key = {tuple(e["key"]): e for e in glossary if len(e["key"]) <= max_len}
+    dropped: list[list] = []
+    keep: dict[tuple[str, str, str], bool] = {}
+    for lang, df in pairs.items():
+        seen: dict[tuple[str, ...], int] = {}
+        hits: dict[tuple[tuple[str, ...], str], int] = {}
+        for fr, tgt in zip(df.fr, df.tgt, strict=True):
+            found = [k for k in _grams(tokens(fr), max_len) if k in by_key]
+            if not found:
+                continue
+            low = _plain(tgt)
+            for k in found:
+                seen[k] = seen.get(k, 0) + 1
+                for row in by_key[k][lang]:
+                    if _plain(row[0]) in low:
+                        hits[k, row[0]] = hits.get((k, row[0]), 0) + 1
+        for k, e in by_key.items():
+            n_seen = seen.get(k, 0)
+            for row in e[lang]:
+                n = hits.get((k, row[0]), 0)
+                ok = row[2] <= 0 or n_seen < min_seen or n >= n_seen * min_share
+                keep[e["fr"], lang, row[0]] = ok
+                if not ok:
+                    dropped.append([lang, e["fr"], row[0], row[1], n, n_seen])
+    out = []
+    for e in glossary:
+        e = {**e, **{lang: [r for r in e[lang] if keep.get((e["fr"], lang, r[0]), True)] for lang in pairs}}
+        if e["en"] or e["de"]:
+            out.append(e)
+    log.info(
+        "termbase audit: %d equivalents dropped (not used in published pairs), %d keys left",
+        len(dropped),
+        len(out),
+    )
+    return out, dropped
 
 
 def english_glossary(
@@ -327,6 +393,24 @@ def export_web(res: Resources, cfg: ExportConfig | None = None) -> Path:
         for e in res.glossary.entries.values()
     ]
     house = seg[seg.source.isin(("worldtempus", "gmt")) & seg.en.notna()]
+    # what the magazine (English) and the magazine plus the brands (German, a smaller corpus)
+    # actually write for each French term
+    german = seg[seg.source.isin(AUDIT_SOURCES_DE) & seg.de.notna()]
+    glossary, dropped = audit_glossary(
+        glossary,
+        {
+            "en": house[["fr", "en"]].rename(columns={"en": "tgt"}),
+            "de": german[["fr", "de"]].rename(columns={"de": "tgt"}),
+        },
+    )
+    if cfg.provenance:
+        report = ROOT / "data" / "index" / "glossary-audit.tsv"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(
+            "lang\tfr\tequivalent\tsource\tused\tseen\n"
+            + "".join("\t".join(map(str, r)) + "\n" for r in sorted(dropped)),
+            encoding="utf-8",
+        )
     generic_en = generic_english(house.en.sample(min(len(house), 200_000), random_state=0))
     bundle = {
         "prompts": {

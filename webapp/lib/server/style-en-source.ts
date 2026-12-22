@@ -69,12 +69,18 @@ Stimme
 - Register der Vorlage beibehalten: Reportagen elegant und flüssig, technische Datenblätter
   knapp und als Liste ("Werk: Automatikkaliber …; Gehäuse: 41 mm, Titan").
 - Leserinnen und Leser werden, falls nötig, mit "Sie" angesprochen.
+- Das gängige, genaue Wort statt eines gesuchten oder gehobenen Synonyms; keine Zierwörter oder
+  Umschreibungen, wo die Vorlage schlicht ist. Bei einem eingeführten Fachbegriff kein
+  "sogenannt" ("so-called sword hands" → "Schwertzeiger").
 
 Typografie
-- Gedankenstrich mit Leerzeichen " – ". Dezimalkomma (1,63 Karat).
+- Gedankenstrich mit Leerzeichen " – ", aber sparsam: aus einem Komma, Doppelpunkt oder einer
+  Aufzählung der Vorlage keinen Gedankenstrich machen. Dezimalkomma (1,63 Karat).
 - Masse mit Leerzeichen: "41 mm"; als Kompositum mit Bindestrichen: "das 41-mm-Gehäuse".
 
 Uhrmacherische Konventionen (wie GMT Magazine sie schreibt)
+- "balance spring", "hairspring" → "Spirale"; "coating" → "Beschichtung"; "variant", "version"
+  → "Variante" oder "Version"; "know-how", "savoir-faire" → "Know-how".
 - "movement" → meist "Werk" oder "Kaliber", seltener "Uhrwerk"; "case" → "Gehäuse";
   "steel", "stainless steel" → "Stahl" (nicht "Edelstahl"); "timepiece" → "Uhr" oder
   "Zeitmesser".

@@ -24,6 +24,8 @@ Voice
   captions and technical lists stay terse and in list form ("Movement: self-winding
   calibre …; Case: 41 mm, titanium").
 - Headings and titles in sentence case unless they are proper names.
+- No "so-called" before an established term: "aiguilles dites glaive" → "sword
+  hands". "revêtement PVD" → "PVD coating" (515 vs 13 "plating").
 
 Spelling and typography
 - British spelling: colour, centre, calibre (never caliber), grey, jewellery, aluminium,
@@ -70,9 +72,17 @@ Stimme
 - Ein Zitat, das die Vorlage in einen Nebensatz einbaut ("il raconte qu’avant «…»"), in
   indirekter Rede wiedergeben oder als ganzen Satz zitieren; ein Anführungszeichen nie mitten
   in einem Satz öffnen.
+- Das gängige, genaue Wort statt eines gesuchten oder gehobenen Synonyms, so wie GMT schreibt:
+  "somptueux" → "prächtig" (nicht "prachtvoll"), "naturellement" → "natürlich" (nicht
+  "naturgemäss"), "le calibre anime le cadran" → "das Kaliber treibt … an" (nicht "belebt"),
+  "déclinaison" → "Variante" oder "Version" (nicht "Abwandlung"), "savoir-faire" →
+  "Know-how". Keine Zierwörter oder Umschreibungen, wo die Vorlage schlicht ist.
+- Bei einem eingeführten Fachbegriff kein "sogenannt": "aiguilles dites glaive" →
+  "Schwertzeiger".
 
 Typografie
-- Gedankenstrich mit Leerzeichen " – ". Dezimalkomma (1,63 Karat).
+- Gedankenstrich mit Leerzeichen " – ", aber sparsam: aus einem Komma, Doppelpunkt oder einer
+  Aufzählung der Vorlage keinen Gedankenstrich machen. Dezimalkomma (1,63 Karat).
 - Masse mit Leerzeichen: "41 mm"; als Kompositum mit Bindestrichen: "das 41-mm-Gehäuse".
 
 Uhrmacherische Konventionen (wie GMT Magazine sie schreibt)
@@ -170,4 +180,14 @@ HOUSE_TERMS: tuple[dict[str, str], ...] = (
     # "limited edition" 1,733 vs "limited series" 537; limitierte Auflage 9 vs Serie 5
     {"fr": "série limitée", "en": "limited edition", "de": "limitierte Auflage"},
     {"fr": "édition limitée", "en": "limited edition", "de": "limitierte Auflage"},
+    # Checked after a translator's ratings (Dec 2026), where FH Berner's word was flagged.
+    # "déclinaison": "version" 294 vs "declination" 13; Variante 9, Version 4, Abwandlung 0
+    {"fr": "déclinaison", "en": "version", "de": "Variante"},
+    # "spiral": "balance spring" 882 vs "hairspring" 466; Spirale 13 vs Spiralfeder 4 in GMT
+    # (brands 49 vs 21)
+    {"fr": "spiral", "en": "balance spring", "de": "Spirale"},
+    # "revêtement": "coating" 515 vs "plating" 13; Beschichtung 20 of 25
+    {"fr": "revêtement", "en": "coating", "de": "Beschichtung"},
+    # "savoir-faire": "expertise" 1,590, "craftsmanship" 816, "know-how" 625; Know-how 63 of 90
+    {"fr": "savoir-faire", "en": "expertise", "de": "Know-how"},
 )

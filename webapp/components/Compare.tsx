@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { CANDIDATES, candidateLabel, type Candidate, type Judgment, type Span } from "@/lib/candidates";
 import { cost, pruneTerms, rememberedName, rememberName, saveEvent, setDomain } from "@/lib/client";
 import { runQA, summarize } from "@/lib/qa";
+import { findPassage } from "@/lib/passages";
 import { splitParagraphs } from "@/lib/textnorm";
 import { DOMAIN_INFO, LANG_NAME, SOURCES, TARGETS, langLabel, pairOf, perLang, type Analysis, type Domain, type DroppedIn, type Effort, type Lang, type Src, type TermHit } from "@/lib/types";
 import { marked, paragraphOffsets, type Mark } from "./marks";
@@ -117,11 +118,13 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
   }, [domain]);
 
   const LANGS = TARGETS[src];
+  /** the magazine passage in the box, picked from the list or pasted (labels and quote marks set aside) */
+  const passage = sample && text.trim() === sample[src]?.trim() ? sample : findPassage(text, samples, src);
   /** passages that exist in the source language (Skippers prints no English) */
   const srcSamples = samples.filter((s) => s[src]?.trim());
   const usable = (c: Candidate) =>
     (!c.system || worksFrom(c.system, src, domain)) &&
-    (c.needs === "sample" ? Boolean(sample && sample[src]?.trim() && text.trim() === sample[src].trim()) : c.needs === "deepl" ? have.deepl : c.needs === "open" ? have.open : true);
+    (c.needs === "sample" ? Boolean(passage?.[src]?.trim()) : c.needs === "deepl" ? have.deepl : c.needs === "open" ? have.open : true);
   const picked = CANDIDATES.filter((c) => chosen[c.id] && usable(c));
 
   function pickSample(s: Sample | null) {
@@ -133,11 +136,14 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
   function chooseSource(next: Src) {
     if (next === src) return;
     setSrc(next);
-    setText(sample?.[next] ?? "");
+    const shown = passage ?? sample;
+    setSample(shown);
+    setText(shown?.[next] ?? "");
   }
 
   async function run() {
-    const body = text.trim();
+    // a pasted passage is translated as published, without the labels it was pasted with
+    const body = (passage ? passage[src] : text).trim();
     const ls = LANGS.filter((l) => langs[l]);
     if (!body || !ls.length || !picked.length) return;
     setRunning(true);
@@ -154,7 +160,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
       return;
     }
     const analysis = (await res.json()) as Analysis;
-    const smp = sample && body === sample[src].trim() ? sample : null;
+    const smp = passage;
     ctl.current = new AbortController();
     const signal = ctl.current.signal;
     setRunning(true);
@@ -327,7 +333,9 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
             </button>
           )}
           <span className="small muted" style={{ flex: 1 }}>
-            Comparisons are kept for evaluation, with the name you rate under.
+            {passage && passage !== sample
+              ? `Recognised: ${passage.title}. It is translated as published, and ${info.magazine}’s own translation joins the comparison.`
+              : "Comparisons are kept for evaluation, with the name you rate under."}
           </span>
           <button className="btn ghost small quiet disclosure" type="button" aria-expanded={showParams} aria-controls="params" onClick={() => setShowParams((v) => !v)}>
             <span aria-hidden className="arrow">
@@ -351,7 +359,7 @@ export default function Compare({ domain = "watch" }: { domain?: Domain }) {
                 <span className="label" style={{ minWidth: 190 }}>
                   {info.magazine} passage
                 </span>
-                <select value={sample?.id ?? ""} onChange={(e) => pickSample(srcSamples.find((s) => s.id === e.target.value) ?? null)} disabled={running} aria-label={`${info.magazine} passage`}>
+                <select value={passage?.id ?? ""} onChange={(e) => pickSample(srcSamples.find((s) => s.id === e.target.value) ?? null)} disabled={running} aria-label={`${info.magazine} passage`}>
                   <option value="">Choose a passage…</option>
                   {srcSamples.map((s) => (
                     <option key={s.id} value={s.id}>
